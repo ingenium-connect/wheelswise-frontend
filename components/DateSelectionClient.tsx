@@ -34,14 +34,12 @@ const DateSelectionClient = () => {
   return (
     <div className="max-w-sm mx-auto space-y-6">
       <Card
-        className="border border-[#d7e8ee] shadow-sm cursor-pointer"
+        className="border border-[#d7e8ee] cursor-pointer"
         onClick={() => dateInputRef.current?.showPicker()}
       >
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-              <CalendarDays className="w-5 h-5 text-primary" />
-            </div>
+            <CalendarDays className="w-5 h-5 text-primary shrink-0" />
             <div className="flex-1">
               <p className="text-xs text-muted-foreground mb-1">
                 Select a date within 7 days from today

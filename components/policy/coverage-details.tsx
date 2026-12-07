@@ -33,16 +33,14 @@ export function CoverageDetails({ coverageDetails }: CoverageDetailsProps) {
 
   // Render as a standalone section with expandable items
   return (
-    <div className="bg-white rounded-2xl border border-[#d7e8ee] shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden">
       <button
         onClick={() => setSectionExpanded(!sectionExpanded)}
-        className="w-full flex items-center justify-between px-5 py-4 border-b border-[#d7e8ee] bg-gradient-to-r from-[#f0f6f9] to-white hover:bg-gradient-to-r hover:from-[#e8f0f5] hover:to-[#e0e8f4] transition-colors"
+        className="w-full flex items-center justify-between px-5 py-4 border-b border-[#d7e8ee] bg-[#f0f6f9] hover:bg-[#e8f0f5] transition-colors"
         aria-expanded={sectionExpanded}
       >
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 bg-primary/10 rounded-lg">
-            <FileText className="w-4 h-4 text-primary" />
-          </div>
+          <FileText className="w-4 h-4 text-primary shrink-0" />
           <div className="text-left">
             <h2 className="font-semibold text-[#1e3a5f] text-sm">
               What&apos;s covered by this product

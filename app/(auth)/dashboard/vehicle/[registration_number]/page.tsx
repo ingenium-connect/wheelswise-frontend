@@ -10,16 +10,17 @@ import {
   CreditCard,
   FileText,
   User,
-  CheckCircle2,
-  ShieldOff,
   AlertTriangle,
-  Clock,
-  Hourglass,
-  XCircle,
   Wrench,
   BookOpen,
 } from "lucide-react";
 import { InsureVehicleButton } from "@/components/vehicle/insure-vehicle-button";
+import { CoverStatusBadge } from "@/components/vehicle/cover-status-badge";
+import {
+  canBuyNewCover,
+  getPolicyStatus,
+  type PolicyState,
+} from "@/utilities/policy-status";
 import {
   LogbookViewer,
   LogbookUploadPlaceholder,
@@ -69,64 +70,23 @@ export default async function VehicleDetailPage({
 
   if (!vehicle?.id) notFound();
 
+  // The vehicle's latest policy, which may have expired or been cancelled.
   const policy = vehicle.active_policy;
-  const isInsured = !!policy;
+  const policyStatus = policy ? getPolicyStatus(policy) : null;
+  const coverState = policyStatus?.state ?? null;
+  const isInsured = coverState === "active";
+  const daysRemaining = policyStatus?.daysRemaining ?? null;
+  const isExpired = policyStatus?.isExpired ?? false;
+  const isExpiringSoon = policyStatus?.isExpiringSoon ?? false;
 
-  // Policy status logic
-  let statusConfig = null;
-  let daysRemaining: number | null = null;
-  let isExpired = false;
-  let isExpiringSoon = false;
-
-  if (policy) {
-    // Normalize dates to UTC to avoid timezone calculation issues
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const expiryDate = policy.end_date ? new Date(policy.end_date) : null;
-    if (expiryDate) expiryDate.setHours(0, 0, 0, 0);
-    const timeDiff =
-      expiryDate && !isNaN(expiryDate.getTime())
-        ? expiryDate.getTime() - today.getTime()
-        : null;
-    daysRemaining =
-      timeDiff != null ? Math.ceil(timeDiff / (1000 * 3600 * 24)) : null;
-    isExpired = timeDiff != null ? timeDiff <= 0 : false;
-    isExpiringSoon =
-      !isExpired && timeDiff != null && timeDiff <= 30 * 24 * 3600 * 1000;
-    const isCancelled = policy.is_cancelled;
-    const isPendingPayment = !policy.is_paid && !isCancelled;
-    const isActive = policy.is_paid && policy.is_active && !isExpired;
-
-    statusConfig = isCancelled
-      ? {
-          label: "Cancelled",
-          icon: XCircle,
-          className: "text-gray-600 bg-gray-100 border-gray-200",
-        }
-      : isPendingPayment
-        ? {
-            label: "Pending Payment",
-            icon: Hourglass,
-            className: "text-blue-700 bg-blue-50 border-blue-200",
-          }
-        : isExpired
-          ? {
-              label: "Expired",
-              icon: AlertTriangle,
-              className: "text-red-700 bg-red-50 border-red-200",
-            }
-          : isActive
-            ? {
-                label: "Active",
-                icon: CheckCircle2,
-                className: "text-emerald-700 bg-emerald-50 border-emerald-200",
-              }
-            : {
-                label: "Pending",
-                icon: Clock,
-                className: "text-amber-700 bg-amber-50 border-amber-200",
-              };
-  }
+  const STATUS_LABELS: Record<PolicyState, string> = {
+    cancelled: "Cancelled",
+    "pending-payment": "Pending Payment",
+    expired: "Expired",
+    active: "Active",
+    pending: "Pending",
+  };
+  const statusConfig = coverState ? { label: STATUS_LABELS[coverState] } : null;
 
   return (
     <div className="min-h-screen bg-[#f0f6f9]">
@@ -143,10 +103,10 @@ export default async function VehicleDetailPage({
 
       {/* Hero header */}
       <div className="px-4 md:px-8 pt-4 pb-6 max-w-4xl mx-auto">
-        <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-8 shadow-lg">
+        <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-8">
           <div className="flex flex-col gap-4">
             <div className="min-w-0">
-              <p className="text-white/60 text-xs uppercase tracking-widest mb-1">
+              <p className="text-white/70 text-xs mb-1 lowercase first-letter:uppercase">
                 {or(vehicle.purpose)} Vehicle
               </p>
               <h1 className="text-xl md:text-2xl font-bold text-white">
@@ -157,17 +117,7 @@ export default async function VehicleDetailPage({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {isInsured ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium border px-3 py-1.5 rounded-full text-emerald-700 bg-emerald-50 border-emerald-200">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Insured
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium border px-3 py-1.5 rounded-full text-amber-700 bg-amber-50 border-amber-200">
-                  <ShieldOff className="w-4 h-4" />
-                  Uninsured
-                </span>
-              )}
+              <CoverStatusBadge state={coverState} size="md" />
               {isExpiringSoon && (
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium border px-3 py-1.5 rounded-full text-amber-700 bg-amber-50 border-amber-200">
                   <AlertTriangle className="w-4 h-4" />
@@ -181,7 +131,9 @@ export default async function VehicleDetailPage({
 
       <div className="px-4 md:px-8 pb-12 max-w-4xl mx-auto space-y-5">
         {/* Insure nudge */}
-        {!isInsured && <InsureVehicleButton vehicle={vehicle} />}
+        {canBuyNewCover(coverState) && (
+          <InsureVehicleButton vehicle={vehicle} />
+        )}
 
         {/* Vehicle Identification */}
         <Section icon={Car} title="Vehicle Identification">
@@ -254,7 +206,10 @@ export default async function VehicleDetailPage({
         {/* Active Policy */}
         {policy && (
           <>
-            <Section icon={FileText} title="Active Policy">
+            <Section
+              icon={FileText}
+              title={isInsured ? "Active Policy" : "Latest Policy"}
+            >
               <Grid>
                 <Detail
                   label="Policy Number"
@@ -407,11 +362,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#d7e8ee] shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#d7e8ee]">
-        <div className="p-1.5 bg-primary/10 rounded-lg">
-          <Icon className="w-4 h-4 text-primary" />
-        </div>
+        <Icon className="w-4 h-4 text-primary shrink-0" />
         <h2 className="font-semibold text-[#1e3a5f] text-sm">{title}</h2>
       </div>
       <div className="px-5 py-5">{children}</div>
@@ -440,9 +393,7 @@ function Detail({
 }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-        {label}
-      </p>
+      <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
       <p
         className={`text-sm font-semibold break-words ${valueClass} ${mono ? "font-mono text-xs" : ""}`}
       >

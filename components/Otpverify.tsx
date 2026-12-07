@@ -304,14 +304,10 @@ const OtpVerify: React.FC = () => {
 
   return (
     <div className="max-w-xl mx-auto">
-      <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+      <div className="bg-white border border-[#d7e8ee] rounded-xl overflow-hidden">
         <div className="p-8 space-y-6">
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/10 rounded-full mb-3">
-              <span className="text-xl">📱</span>
-            </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-slate-600">
               Enter the 6-digit code sent to your phone
             </p>
           </div>

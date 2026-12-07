@@ -333,7 +333,7 @@ export default function FaqsContent() {
             className={cn(
               "flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors border",
               activeCategory === cat.id
-                ? "bg-primary text-white border-primary shadow-sm"
+                ? "bg-primary text-white border-primary"
                 : "bg-white text-[#1e3a5f] border-[#d7e8ee] hover:bg-[#f0f6f9]",
             )}
           >
@@ -344,8 +344,7 @@ export default function FaqsContent() {
       </div>
 
       {/* FAQ accordion */}
-      <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+      <Card className="border border-[#d7e8ee] overflow-hidden">
         <CardContent className="p-0">
           <div className="px-2 py-2">
             {category.faqs.map((faq, i) => (
@@ -361,7 +360,7 @@ export default function FaqsContent() {
       </Card>
 
       {/* Still have questions CTA */}
-      <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 py-8 text-center shadow-md">
+      <div className="bg-[#1e3a5f] rounded-xl px-6 py-8 text-center">
         <p className="text-white font-bold text-lg mb-1">
           Still have questions?
         </p>

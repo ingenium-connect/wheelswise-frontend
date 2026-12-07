@@ -54,6 +54,9 @@ export type AdditionalBenefit = {
   currency: string;
   underwriter_product_id: string;
   percentage: number;
+  // Add-ons that share a group are alternatives, such as loss of use for 10, 20
+  // or 30 days: at most one of a group can be taken.
+  group?: string;
 };
 
 export type ProductBenefits = {
@@ -118,6 +121,9 @@ export type MotorSubTypeItem = {
     subtype: string;
     product_type: string;
     yom_range: number;
+    // "underwriter" when the underwriter prices the product through its own
+    // rates, such as Sanlam's; "local", or absent, when we price it.
+    rating_source?: "local" | "underwriter";
     premium_amount: {
       one_time_payment: number;
     };
@@ -189,6 +195,8 @@ export interface PaymentMethods {
   name: string;
   description: string;
   underwriter_id: string;
+  // How many installments an installment method splits the premium into.
+  duration?: number;
 }
 
 export interface ProductPremiumAmount {
@@ -324,11 +332,13 @@ export type AdditionalBenefit = {
   id: string;
   name: string;
   included: boolean;
+  inclusive?: boolean;
   duration_days: number;
   base_amount: number;
   currency: string;
   underwriter_product_id: string;
   percentage: number;
+  group?: string;
 };
 
 export type BenefitLimit = {

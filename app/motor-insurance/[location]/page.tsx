@@ -206,7 +206,7 @@ export default async function LocationPage({
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
@@ -252,7 +252,7 @@ export default async function LocationPage({
       {/* Fact Callout */}
       <div className="px-4 md:px-8 py-4">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-blue-200 bg-blue-50/50 shadow-sm">
+          <Card className="border border-blue-200 bg-blue-50/50">
             <CardContent className="p-5 flex items-start gap-3">
               <div className="p-2 bg-blue-100 rounded-xl shrink-0">
                 <Info className="w-5 h-5 text-primary" />
@@ -268,21 +268,15 @@ export default async function LocationPage({
       {/* Cover Options */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Cover Options
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Cover Options Available in {loc.name}
           </h2>
           <div className="grid md:grid-cols-2 gap-6">
             {/* Comprehensive */}
-            <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-              <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+            <Card className="border border-[#d7e8ee] overflow-hidden">
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2.5 bg-primary/10 rounded-xl">
-                    <Shield className="w-6 h-6 text-primary" />
-                  </div>
+                  <Shield className="w-6 h-6 text-primary shrink-0" />
                   <h3 className="text-lg font-bold text-[#1e3a5f]">
                     Comprehensive Cover
                   </h3>
@@ -307,13 +301,10 @@ export default async function LocationPage({
             </Card>
 
             {/* TPO */}
-            <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-              <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+            <Card className="border border-[#d7e8ee] overflow-hidden">
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2.5 bg-primary/10 rounded-xl">
-                    <ShieldAlert className="w-6 h-6 text-primary" />
-                  </div>
+                  <ShieldAlert className="w-6 h-6 text-primary shrink-0" />
                   <h3 className="text-lg font-bold text-[#1e3a5f]">
                     Third Party Only (TPO)
                   </h3>
@@ -343,9 +334,6 @@ export default async function LocationPage({
       {/* Why Wheelswise */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Why Wheelswise
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             The Smarter Way to Get Insured in {loc.name}
           </h2>
@@ -353,14 +341,9 @@ export default async function LocationPage({
             {features.map((f) => {
               const Icon = f.icon;
               return (
-                <Card
-                  key={f.title}
-                  className="border border-[#d7e8ee] shadow-sm"
-                >
+                <Card key={f.title} className="border border-[#d7e8ee]">
                   <CardContent className="p-5">
-                    <div className="p-2.5 bg-primary/10 rounded-xl w-fit mb-3">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
+                    <Icon className="w-5 h-5 text-primary mb-3 shrink-0" />
                     <h3 className="text-sm font-bold text-[#1e3a5f] mb-1.5">
                       {f.title}
                     </h3>
@@ -378,8 +361,7 @@ export default async function LocationPage({
       {/* Local Tip */}
       <div className="px-4 md:px-8 py-4">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6 md:p-8">
               <p className="text-sm text-[#334e68] leading-relaxed">
                 Whether you&apos;re insuring a private car, commercial vehicle,
@@ -396,7 +378,7 @@ export default async function LocationPage({
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Ready to Get Insured in {loc.name}?
             </h2>

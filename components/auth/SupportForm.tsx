@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { HeadphonesIcon, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { axiosClient } from "@/utilities/axios-client";
 import { SUPPORT_REQUEST_ENDPOINT } from "@/utilities/endpoints";
 import {
@@ -70,29 +70,23 @@ export default function SupportForm() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+      <Card className="border border-[#d7e8ee] overflow-hidden">
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Header */}
-            <div className="flex items-center gap-3 bg-primary/5 rounded-xl p-4">
-              <div className="p-2.5 bg-white rounded-xl shadow-sm shrink-0">
-                <HeadphonesIcon className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-[#1e3a5f] text-sm">
-                  Contact Support
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Fill in the form below and we will get back to you within 24
-                  hours.
-                </p>
-              </div>
+            <div>
+              <p className="font-semibold text-[#1e3a5f] text-sm">
+                Contact Support
+              </p>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Fill in the form below and we will get back to you within 24
+                hours.
+              </p>
             </div>
 
             {/* Personal info */}
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-3">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 Your Details
               </p>
               <div className="grid grid-cols-2 gap-4">
@@ -141,7 +135,7 @@ export default function SupportForm() {
 
             {/* Request details */}
             <div className="border-t border-[#d7e8ee] pt-5">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-3">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 Request Details
               </p>
               <div className="space-y-4">

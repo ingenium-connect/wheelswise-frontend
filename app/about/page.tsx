@@ -110,10 +110,7 @@ export default function AboutPage() {
       />
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
-          <p className="text-white/70 text-sm mb-2 uppercase tracking-widest font-medium">
-            About Us
-          </p>
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight max-w-2xl">
             Reimagining Motor Insurance for Every Kenyan Car Owner
           </h1>
@@ -143,7 +140,7 @@ export default function AboutPage() {
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map((s) => (
-            <Card key={s.label} className="border border-[#d7e8ee] shadow-sm">
+            <Card key={s.label} className="border border-[#d7e8ee]">
               <CardContent className="p-5 text-center">
                 <p className="text-2xl md:text-3xl font-bold text-primary">
                   {s.value}
@@ -158,14 +155,10 @@ export default function AboutPage() {
       {/* Who We Are */}
       <div className="px-4 md:px-8 py-4">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6 md:p-10">
               <div className="grid md:grid-cols-2 gap-8 items-center">
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-3">
-                    Who We Are
-                  </p>
                   <h2 className="text-2xl font-bold text-[#1e3a5f] mb-4 leading-snug">
                     A Licensed Insurance Intermediary Built for the Digital Age
                   </h2>
@@ -207,9 +200,6 @@ export default function AboutPage() {
       {/* How It Works */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            How It Works
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Insured in Four Simple Steps
           </h2>
@@ -219,17 +209,14 @@ export default function AboutPage() {
               return (
                 <Card
                   key={step.number}
-                  className="border border-[#d7e8ee] shadow-sm overflow-hidden"
+                  className="border border-[#d7e8ee] overflow-hidden"
                 >
-                  <div className="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
                   <CardContent className="p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-3xl font-black text-primary/20 leading-none">
+                      <span className="text-sm font-semibold text-primary leading-none">
                         {step.number}
                       </span>
-                      <div className="p-2 bg-primary/10 rounded-lg">
-                        <Icon className="w-4 h-4 text-primary" />
-                      </div>
+                      <Icon className="w-4 h-4 text-primary shrink-0" />
                     </div>
                     <h3 className="text-sm font-bold text-[#1e3a5f] mb-1.5">
                       {step.title}
@@ -248,9 +235,6 @@ export default function AboutPage() {
       {/* Our Values */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Our Values
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             What Drives Us
           </h2>
@@ -258,15 +242,10 @@ export default function AboutPage() {
             {values.map((v) => {
               const Icon = v.icon;
               return (
-                <Card
-                  key={v.title}
-                  className="border border-[#d7e8ee] shadow-sm"
-                >
+                <Card key={v.title} className="border border-[#d7e8ee]">
                   <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="p-2.5 bg-primary/10 rounded-xl">
-                        <Icon className="w-5 h-5 text-primary" />
-                      </div>
+                      <Icon className="w-5 h-5 text-primary shrink-0" />
                       <h3 className="text-sm font-bold text-[#1e3a5f]">
                         {v.title}
                       </h3>
@@ -285,24 +264,16 @@ export default function AboutPage() {
       {/* Contact & Location */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6 md:p-10">
-              <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-                Get in Touch
-              </p>
               <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
                 We&apos;re Here to Help
               </h2>
               <div className="grid sm:grid-cols-3 gap-6">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
-                  </div>
+                  <Phone className="w-4 h-4 text-primary shrink-0" />
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
-                      Phone
-                    </p>
+                    <p className="text-xs text-muted-foreground mb-1">Phone</p>
                     <a
                       href="tel:+254717227690"
                       className="text-sm font-medium text-[#1e3a5f] hover:text-primary"
@@ -312,13 +283,9 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                    <Mail className="w-4 h-4 text-primary" />
-                  </div>
+                  <Mail className="w-4 h-4 text-primary shrink-0" />
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
-                      Email
-                    </p>
+                    <p className="text-xs text-muted-foreground mb-1">Email</p>
                     <a
                       href="mailto:support@medgeninsurance.com"
                       className="text-sm font-medium text-[#1e3a5f] hover:text-primary"
@@ -328,11 +295,9 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                    <MapPin className="w-4 h-4 text-primary" />
-                  </div>
+                  <MapPin className="w-4 h-4 text-primary shrink-0" />
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                    <p className="text-xs text-muted-foreground mb-1">
                       Address
                     </p>
                     <p className="text-sm font-medium text-[#1e3a5f]">
@@ -351,7 +316,7 @@ export default function AboutPage() {
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Ready to Get Insured?
             </h2>

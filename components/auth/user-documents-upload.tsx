@@ -357,9 +357,7 @@ function ComplianceDocumentSection({
   return (
     <div className="p-3 rounded-xl bg-[#f8fbfc] border border-[#d7e8ee] space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-[#1e3a5f] uppercase tracking-wide">
-          {label}
-        </p>
+        <p className="text-xs font-semibold text-[#1e3a5f]">{label}</p>
         <ComplianceDocumentUploadButton
           label={label}
           hasDocument={!!document}
@@ -449,10 +447,10 @@ function ComplianceDocumentsCard({ user }: { user: UserProfile }) {
   };
 
   return (
-    <Card className="border border-[#d7e8ee] shadow-sm mt-5">
+    <Card className="border border-[#d7e8ee] mt-5">
       <CardContent className="p-6">
         <div className="flex items-center justify-between gap-3 mb-5">
-          <h3 className="text-sm font-semibold text-[#1e3a5f] uppercase tracking-wide">
+          <h3 className="text-sm font-semibold text-[#1e3a5f]">
             Compliance Documents
           </h3>
         </div>
@@ -515,10 +513,10 @@ export function UserDocumentsCard({ user }: { user: UserProfile }) {
 
   return (
     <div>
-      <Card className="border border-[#d7e8ee] shadow-sm">
+      <Card className="border border-[#d7e8ee]">
         <CardContent className="p-6">
           <div className="flex items-center justify-between gap-3 mb-5">
-            <h3 className="text-sm font-semibold text-[#1e3a5f] uppercase tracking-wide">
+            <h3 className="text-sm font-semibold text-[#1e3a5f]">
               Identity Documents
             </h3>
             {kycStatus && <KycStatusBadge status={kycStatus} />}

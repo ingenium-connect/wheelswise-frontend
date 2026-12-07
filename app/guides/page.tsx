@@ -62,10 +62,7 @@ export default function GuidesPage() {
       />
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
-          <p className="text-white/70 text-sm mb-2 uppercase tracking-widest font-medium">
-            Resources
-          </p>
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight max-w-2xl">
             Motor Insurance Guides & Resources
           </h1>
@@ -83,13 +80,10 @@ export default function GuidesPage() {
             {guides.map((guide) => (
               <Card
                 key={guide.slug}
-                className="border border-[#d7e8ee] shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+                className="border border-[#d7e8ee] overflow-hidden"
               >
-                <div className="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
                 <CardContent className="p-5 flex flex-col h-full">
-                  <div className="p-2.5 bg-primary/10 rounded-xl w-fit mb-3">
-                    <BookOpen className="w-5 h-5 text-primary" />
-                  </div>
+                  <BookOpen className="w-5 h-5 text-primary mb-3 shrink-0" />
                   <h2 className="text-sm font-bold text-[#1e3a5f] mb-2 leading-snug">
                     {guide.title}
                   </h2>
@@ -113,7 +107,7 @@ export default function GuidesPage() {
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Ready to Get Insured?
             </h2>

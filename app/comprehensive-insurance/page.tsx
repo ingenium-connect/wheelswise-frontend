@@ -176,10 +176,7 @@ export default function ComprehensiveInsurancePage() {
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
-          <p className="text-white/70 text-sm mb-2 uppercase tracking-widest font-medium">
-            Comprehensive Cover
-          </p>
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight max-w-2xl">
             Comprehensive Motor Insurance in Kenya
           </h1>
@@ -207,9 +204,6 @@ export default function ComprehensiveInsurancePage() {
       {/* What Does Comprehensive Cover Include */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Coverage
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             What Does Comprehensive Cover Include?
           </h2>
@@ -217,15 +211,10 @@ export default function ComprehensiveInsurancePage() {
             {coverageItems.map((item) => {
               const Icon = item.icon;
               return (
-                <Card
-                  key={item.title}
-                  className="border border-[#d7e8ee] shadow-sm"
-                >
+                <Card key={item.title} className="border border-[#d7e8ee]">
                   <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="p-2.5 bg-primary/10 rounded-xl">
-                        <Icon className="w-5 h-5 text-primary" />
-                      </div>
+                      <Icon className="w-5 h-5 text-primary shrink-0" />
                       <h3 className="text-sm font-bold text-[#1e3a5f]">
                         {item.title}
                       </h3>
@@ -244,9 +233,6 @@ export default function ComprehensiveInsurancePage() {
       {/* Who Should Choose Comprehensive */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Is It Right for You?
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Who Should Choose Comprehensive?
           </h2>
@@ -256,13 +242,10 @@ export default function ComprehensiveInsurancePage() {
               return (
                 <Card
                   key={item.title}
-                  className="border border-[#d7e8ee] shadow-sm overflow-hidden"
+                  className="border border-[#d7e8ee] overflow-hidden"
                 >
-                  <div className="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
                   <CardContent className="p-5">
-                    <div className="p-2.5 bg-primary/10 rounded-xl w-fit mb-3">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
+                    <Icon className="w-5 h-5 text-primary mb-3 shrink-0" />
                     <h3 className="text-sm font-bold text-[#1e3a5f] mb-2">
                       {item.title}
                     </h3>
@@ -280,14 +263,10 @@ export default function ComprehensiveInsurancePage() {
       {/* Comparison Table */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Compare
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Comprehensive vs Third Party — Side by Side
           </h2>
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -338,9 +317,6 @@ export default function ComprehensiveInsurancePage() {
       {/* How It Works */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            How It Works
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Get Covered in Four Steps
           </h2>
@@ -350,17 +326,14 @@ export default function ComprehensiveInsurancePage() {
               return (
                 <Card
                   key={step.number}
-                  className="border border-[#d7e8ee] shadow-sm overflow-hidden"
+                  className="border border-[#d7e8ee] overflow-hidden"
                 >
-                  <div className="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
                   <CardContent className="p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-3xl font-black text-primary/20 leading-none">
+                      <span className="text-sm font-semibold text-primary leading-none">
                         {step.number}
                       </span>
-                      <div className="p-2 bg-primary/10 rounded-lg">
-                        <Icon className="w-4 h-4 text-primary" />
-                      </div>
+                      <Icon className="w-4 h-4 text-primary shrink-0" />
                     </div>
                     <h3 className="text-sm font-bold text-[#1e3a5f] mb-1.5">
                       {step.title}
@@ -379,7 +352,7 @@ export default function ComprehensiveInsurancePage() {
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Protect Your Vehicle Today
             </h2>
