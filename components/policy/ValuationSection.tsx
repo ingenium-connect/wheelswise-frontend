@@ -97,12 +97,10 @@ export function ValuationSection({
 
   return (
     <>
-      <div className="bg-white rounded-2xl border border-[#d7e8ee] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden">
         {/* Section header */}
         <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#d7e8ee]">
-          <div className="p-1.5 bg-primary/10 rounded-lg">
-            <ClipboardCheck className="w-4 h-4 text-primary" />
-          </div>
+          <ClipboardCheck className="w-4 h-4 text-primary shrink-0" />
           <h2 className="font-semibold text-[#1e3a5f] text-sm">
             Vehicle Valuation
           </h2>

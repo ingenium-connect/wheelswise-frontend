@@ -58,7 +58,7 @@ export default function AddVehiclePage() {
             <VehicleDetails motor_type={motorType} isAddVehicleOnly={true} />
           </div>
         ) : (
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden w-full max-w-2xl mx-auto">
+          <Card className="border border-[#d7e8ee] overflow-hidden w-full max-w-2xl mx-auto">
             <CardContent className="p-6">
               <div className=" gap-4">
                 <Field>

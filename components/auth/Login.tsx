@@ -144,8 +144,7 @@ const Login: React.FC = () => {
   return (
     <div className="bg-[#f0f6f9] flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg">
-        <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+        <Card className="border border-[#d7e8ee] overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl text-[#1e3a5f]">
               Welcome Back

@@ -9,7 +9,7 @@ import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { axiosClient } from "@/utilities/axios-client";
 import { RESET_PASSWORD_ENDPOINT } from "@/utilities/endpoints";
-import { Loader2, KeyRound } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function ForgotPassword() {
   const router = useRouter();
@@ -54,9 +54,9 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#d7e8ee] via-white to-[#e5f0f3] px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <div className="min-h-screen flex items-center justify-center bg-[#f0f6f9] px-4">
+      <div className="w-full max-w-md bg-white rounded-xl overflow-hidden">
+        <div className="h-1.5 bg-[#1e3a5f]" />
 
         <div className="p-8">
           <div className="flex justify-center mb-6">
@@ -67,12 +67,6 @@ export default function ForgotPassword() {
               height={96}
               className="h-20 w-auto object-contain"
             />
-          </div>
-
-          <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <KeyRound className="w-6 h-6 text-primary" />
-            </div>
           </div>
 
           <h2 className="text-2xl font-bold text-center text-[#1e3a5f] mb-1">

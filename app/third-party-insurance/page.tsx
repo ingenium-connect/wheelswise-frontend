@@ -99,10 +99,7 @@ export default function ThirdPartyInsurancePage() {
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
-          <p className="text-white/70 text-sm mb-2 uppercase tracking-widest font-medium">
-            Third Party Cover
-          </p>
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight max-w-2xl">
             Third Party Only (TPO) Insurance in Kenya
           </h1>
@@ -130,12 +127,8 @@ export default function ThirdPartyInsurancePage() {
       {/* What is TPO */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6 md:p-10">
-              <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-3">
-                Understanding TPO
-              </p>
               <h2 className="text-2xl font-bold text-[#1e3a5f] mb-4 leading-snug">
                 What is Third Party Insurance?
               </h2>
@@ -163,9 +156,6 @@ export default function ThirdPartyInsurancePage() {
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-6">
           {/* Covers */}
           <div>
-            <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-              Included
-            </p>
             <h2 className="text-xl font-bold text-[#1e3a5f] mb-4">
               What TPO Covers
             </h2>
@@ -173,10 +163,7 @@ export default function ThirdPartyInsurancePage() {
               {tpoCovers.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Card
-                    key={item.title}
-                    className="border border-[#d7e8ee] shadow-sm"
-                  >
+                  <Card key={item.title} className="border border-[#d7e8ee]">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3 mb-3">
                         <div className="p-2.5 bg-green-50 rounded-xl">
@@ -198,9 +185,6 @@ export default function ThirdPartyInsurancePage() {
 
           {/* Does Not Cover */}
           <div>
-            <p className="text-xs uppercase tracking-widest text-red-500 font-semibold mb-2">
-              Not Included
-            </p>
             <h2 className="text-xl font-bold text-[#1e3a5f] mb-4">
               What TPO Does NOT Cover
             </h2>
@@ -208,10 +192,7 @@ export default function ThirdPartyInsurancePage() {
               {tpoDoesNotCover.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Card
-                    key={item.title}
-                    className="border border-[#d7e8ee] shadow-sm"
-                  >
+                  <Card key={item.title} className="border border-[#d7e8ee]">
                     <CardContent className="p-5">
                       <div className="flex items-center gap-3 mb-3">
                         <div className="p-2.5 bg-red-50 rounded-xl">
@@ -236,9 +217,6 @@ export default function ThirdPartyInsurancePage() {
       {/* Is TPO Right for You */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Is TPO Right for You?
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             When Third Party Insurance Makes Sense
           </h2>
@@ -246,9 +224,8 @@ export default function ThirdPartyInsurancePage() {
             {scenarios.map((s) => (
               <Card
                 key={s.title}
-                className="border border-[#d7e8ee] shadow-sm overflow-hidden"
+                className="border border-[#d7e8ee] overflow-hidden"
               >
-                <div className="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
                 <CardContent className="p-5">
                   <h3 className="text-sm font-bold text-[#1e3a5f] mb-2">
                     {s.title}
@@ -266,7 +243,7 @@ export default function ThirdPartyInsurancePage() {
       {/* Legal Requirement */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <Card className="border border-amber-200 bg-amber-50/50 shadow-sm overflow-hidden">
+          <Card className="border border-amber-200 bg-amber-50/50 overflow-hidden">
             <CardContent className="p-6 md:p-8">
               <div className="flex items-start gap-4">
                 <div className="p-2.5 bg-amber-100 rounded-xl shrink-0">
@@ -295,7 +272,7 @@ export default function ThirdPartyInsurancePage() {
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Get TPO Cover in Minutes
             </h2>

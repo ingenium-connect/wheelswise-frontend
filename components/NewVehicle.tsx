@@ -268,7 +268,7 @@ const NewVehicle = ({ token, modelMakeMap }: Props) => {
           </Alert>
         )}
 
-        <Card className="mx-auto mt-4 sm:mt-10 w-full bg-white/80 backdrop-blur-sm shadow-lg transition-all max-w-3xl">
+        <Card className="mx-auto mt-4 sm:mt-10 w-full bg-white max-w-3xl">
           <CardContent>
             <form onSubmit={handleVehicleRegistration}>
               {/* Hidden fields so FormData captures Select-controlled values */}

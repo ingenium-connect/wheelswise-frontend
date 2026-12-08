@@ -8,7 +8,7 @@ import {
   FaLinkedinIn,
 } from "react-icons/fa6";
 import Link from "next/link";
-import { Phone, Mail, MapPin, Shield } from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
 
 const Footer: React.FC = () => {
   return (
@@ -18,14 +18,7 @@ const Footer: React.FC = () => {
         <div className="max-w-6xl mx-auto grid md:grid-cols-4 gap-10">
           {/* Brand column */}
           <div className="md:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 bg-white/10 rounded-lg">
-                <Shield className="w-4 h-4 text-[#8bbfd8]" />
-              </div>
-              <span className="font-bold text-lg tracking-tight">
-                Wheelswise
-              </span>
-            </div>
+            <p className="font-bold text-lg mb-3">Wheelswise</p>
             <p className="text-white/60 text-sm leading-relaxed mb-5">
               Kenya&apos;s digital motor insurance platform. Fast, transparent,
               and convenient.
@@ -61,9 +54,7 @@ const Footer: React.FC = () => {
 
           {/* Company links */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Company
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Company</h3>
             <ul className="space-y-2.5 text-sm">
               {[
                 { label: "About Us", href: "/about" },
@@ -86,9 +77,7 @@ const Footer: React.FC = () => {
 
           {/* Products */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Products
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Products</h3>
             <ul className="space-y-2.5 text-sm">
               {[
                 { label: "Motor Insurance", href: "/motor-insurance" },
@@ -117,9 +106,7 @@ const Footer: React.FC = () => {
 
           {/* Contact */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Contact
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Contact</h3>
             <ul className="space-y-3 text-sm">
               <li>
                 <a

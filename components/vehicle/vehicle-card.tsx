@@ -3,10 +3,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Vehicle } from "@/types/data";
 import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
-import { Car, CheckCircle2, Eye, ShieldOff } from "lucide-react";
+import { Car, Eye } from "lucide-react";
 import Link from "next/link";
 import { useInsuranceStore } from "@/stores/insuranceStore";
 import { useVehicleStore } from "@/stores/vehicleStore";
+import { canBuyNewCover, getPolicyStatus } from "@/utilities/policy-status";
+import { CoverStatusBadge, coverStatusBarClass } from "./cover-status-badge";
 
 type Props = {
   vehicle: Vehicle;
@@ -34,7 +36,10 @@ export function VehicleCard({ vehicle }: Props) {
     engine_number,
   } = vehicle;
 
-  const isInsured = !!active_policy;
+  // active_policy is the vehicle's latest policy, which may have lapsed.
+  const coverState = active_policy
+    ? getPolicyStatus(active_policy).state
+    : null;
 
   const handleCarSelection = () => {
     localStorage.setItem("vehicleRegistrationNumber", registration_number);
@@ -54,6 +59,11 @@ export function VehicleCard({ vehicle }: Props) {
       year: String(year_of_manufacture),
       bodyType: body_type ?? "",
       vehiclePurpose: purpose ?? "",
+      // The vehicle's own purpose category, which prices commercial cover, so one
+      // left from an earlier purchase cannot price this one.
+      vehiclePurposeCategory: vehicle.purpose_type
+        ? String(vehicle.purpose_type)
+        : "",
       engineCapacity: engine_capacity ? String(engine_capacity) : "",
       engineNumber: engine_number ?? "",
     });
@@ -62,19 +72,15 @@ export function VehicleCard({ vehicle }: Props) {
   };
 
   return (
-    <Card className="border border-[#d7e8ee] shadow-md hover:shadow-xl transition-shadow duration-200 rounded-2xl overflow-hidden">
+    <Card className="border border-[#d7e8ee] duration-200 rounded-xl overflow-hidden">
       {/* Status bar */}
-      <div
-        className={`h-1.5 w-full ${isInsured ? "bg-emerald-500" : "bg-amber-400"}`}
-      />
+      <div className={`h-1.5 w-full ${coverStatusBarClass(coverState)}`} />
 
       <CardContent className="p-5">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-primary/10 rounded-xl">
-              <Car className="w-6 h-6 text-primary" />
-            </div>
+            <Car className="w-6 h-6 text-primary shrink-0" />
             <div>
               <h3 className="font-semibold text-[#1e3a5f] leading-tight">
                 {year_of_manufacture} {make} {model}
@@ -85,17 +91,7 @@ export function VehicleCard({ vehicle }: Props) {
             </div>
           </div>
 
-          {isInsured ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Insured
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full shrink-0">
-              <ShieldOff className="w-3.5 h-3.5" />
-              Uninsured
-            </span>
-          )}
+          <CoverStatusBadge state={coverState} />
         </div>
 
         {/* Details grid */}
@@ -124,7 +120,7 @@ export function VehicleCard({ vehicle }: Props) {
               View
             </Button>
           </Link>
-          {!isInsured && (
+          {canBuyNewCover(coverState) && (
             <Button onClick={handleCarSelection} className="flex-1 text-white">
               Insure this Vehicle
             </Button>
@@ -138,9 +134,7 @@ export function VehicleCard({ vehicle }: Props) {
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-        {label}
-      </p>
+      <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
       <p className="font-medium text-[#1e3a5f]">{value || "—"}</p>
     </div>
   );

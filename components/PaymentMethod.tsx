@@ -9,6 +9,7 @@ import {
   Smartphone,
   Loader2,
   AlertCircle,
+  Info,
 } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ import { usePersonalDetailsStore } from "@/stores/personalDetailsStore";
 import { useUserStore } from "@/stores/userStore";
 import { isAxiosError } from "axios";
 import Image from "next/image";
+import { apiErrorMessage } from "@/utilities/api-error";
 
 type Props = {
   token?: string | undefined;
@@ -76,6 +78,8 @@ const PaymentMethod = ({ token }: Props) => {
   const [confirmationData, setConfirmationData] = useState<{
     payment_reference: string;
     premium: number;
+    installment_premium?: number;
+    payment_method?: { name?: string; duration?: number };
     user: { msisdn: string };
   } | null>(null);
 
@@ -86,6 +90,23 @@ const PaymentMethod = ({ token }: Props) => {
       0
     );
   }, [motorSubType]);
+
+  // The premium the policy was set up at, which for a product its underwriter
+  // prices can differ from the one shown.
+  const policyPremium = confirmationData?.premium;
+  const premiumChanged =
+    typeof policyPremium === "number" &&
+    policyPremium > 0 &&
+    Math.abs(policyPremium - amount) >= 1;
+
+  // What the M-Pesa request was for: the first installment on a policy paid in
+  // installments, the whole premium otherwise. Confirming a payment looks it
+  // up by this amount, so it has to be the one charged.
+  const firstInstallment =
+    confirmationData?.payment_method?.name === "INSTALLMENT"
+      ? (confirmationData.installment_premium ?? 0)
+      : 0;
+  const chargedAmount = firstInstallment > 0 ? firstInstallment : policyPremium;
 
   const handleCardDetailsChange = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -127,7 +148,7 @@ const PaymentMethod = ({ token }: Props) => {
       toast.success("STK push sent. Check your phone to confirm payment.");
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message ?? "Failed to initiate payment.");
+        setError(apiErrorMessage(err, "Failed to initiate payment."));
       } else {
         setError("An unexpected error occurred.");
       }
@@ -146,7 +167,7 @@ const PaymentMethod = ({ token }: Props) => {
         {
           msisdn: confirmationData.user.msisdn,
           payment_reference: confirmationData.payment_reference,
-          amount: confirmationData.premium,
+          amount: chargedAmount,
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );
@@ -154,7 +175,7 @@ const PaymentMethod = ({ token }: Props) => {
       router.push("/dashboard");
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message ?? "Payment verification failed.");
+        setError(apiErrorMessage(err, "Payment verification failed."));
       } else {
         setError("An unexpected error occurred.");
       }
@@ -168,7 +189,7 @@ const PaymentMethod = ({ token }: Props) => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm p-6 md:p-8 space-y-6">
+      <div className="bg-white border border-[#d7e8ee] rounded-xl p-6 md:p-8 space-y-6">
         {/* Method selector */}
         {error && (
           <Alert variant="destructive" className="border-red-200 bg-red-50">
@@ -178,8 +199,30 @@ const PaymentMethod = ({ token }: Props) => {
             </AlertDescription>
           </Alert>
         )}
+        {firstInstallment > 0 ? (
+          <Alert className="border-blue-200 bg-blue-50">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-blue-800">
+              The M-Pesa request is for your first installment, KES{" "}
+              {firstInstallment.toLocaleString()}. The rest of the KES{" "}
+              {(policyPremium ?? amount).toLocaleString()} premium is paid in
+              later installments.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          premiumChanged && (
+            <Alert className="border-blue-200 bg-blue-50">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-800">
+                Your premium was confirmed at KES{" "}
+                {policyPremium.toLocaleString()} when the policy was set up, so
+                the M-Pesa request is for that amount.
+              </AlertDescription>
+            </Alert>
+          )
+        )}
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+          <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
             Choose Payment Method
           </p>
           <div className="grid grid-cols-2 gap-4" role="radiogroup">
@@ -231,15 +274,13 @@ const PaymentMethod = ({ token }: Props) => {
         {selectedMethod === "mpesa" && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 M-Pesa Details
               </p>
-              <Card className="border border-[#d7e8ee] shadow-sm">
+              <Card className="border border-[#d7e8ee]">
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-                    <div className="p-2.5 bg-primary/10 rounded-xl">
-                      <Smartphone className="w-5 h-5 text-primary" />
-                    </div>
+                    <Smartphone className="w-5 h-5 text-primary shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-[#1e3a5f]">
                         M-Pesa STK Push
@@ -293,10 +334,10 @@ const PaymentMethod = ({ token }: Props) => {
         {selectedMethod === "card" && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 Card Details
               </p>
-              <Card className="border border-amber-200 shadow-sm bg-amber-50">
+              <Card className="border border-amber-200 bg-amber-50">
                 <CardContent className="p-4">
                   <p className="text-sm text-amber-700 font-medium">
                     Card payments are coming soon. Please use M-Pesa for now.
@@ -306,12 +347,10 @@ const PaymentMethod = ({ token }: Props) => {
             </div>
 
             <div className="opacity-50 pointer-events-none space-y-4">
-              <Card className="border border-[#d7e8ee] shadow-sm">
+              <Card className="border border-[#d7e8ee]">
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-                    <div className="p-2.5 bg-primary/10 rounded-xl">
-                      <CreditCard className="w-5 h-5 text-primary" />
-                    </div>
+                    <CreditCard className="w-5 h-5 text-primary shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-[#1e3a5f]">
                         Debit / Credit Card

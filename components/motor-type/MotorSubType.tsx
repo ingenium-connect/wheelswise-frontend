@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
 import { useInsuranceStore } from "@/stores/insuranceStore";
@@ -16,23 +22,23 @@ import {
   PRODUCT_COVERAGE_DETAILS_ENDPOINT,
 } from "@/utilities/endpoints";
 import { useVehicleStore } from "@/stores/vehicleStore";
+import { useUserStore } from "@/stores/userStore";
+import { ACCESS_TOKEN } from "@/utilities/constants";
 import { axiosClient } from "@/utilities/axios-client";
 import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   AlertCircle,
-  Sparkles,
   ShieldCheck,
-  ArrowRight,
   Building2,
-  Clock,
-  TrendingUp,
   Loader2,
   FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
+import { toast } from "sonner";
+import { apiErrorMessage } from "@/utilities/api-error";
 
 type Props = {
   motor_type: string | undefined;
@@ -182,12 +188,8 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
               <table className="w-full min-w-max text-left text-sm">
                 <thead className="bg-[#f0f6f9] text-[#1e3a5f]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
-                      Benefit
-                    </th>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
-                      Limits
-                    </th>
+                    <th className="px-4 py-3 font-semibold text-sm">Benefit</th>
+                    <th className="px-4 py-3 font-semibold text-sm">Limits</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#d7e8ee]">
@@ -214,7 +216,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                               {benefit.reinstatement &&
                                 benefit.reinstatement.length > 0 && (
                                   <div className="mt-2 pt-2 border-t border-[#d7e8ee]">
-                                    <p className="text-[10px] uppercase tracking-wider text-primary font-semibold mb-1.5">
+                                    <p className="text-xs font-semibold text-[#1e3a5f] mb-1.5">
                                       Reinstatements
                                     </p>
                                     <div className="flex flex-wrap gap-1.5">
@@ -222,7 +224,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                                         (reinstatement, idx) => (
                                           <span
                                             key={idx}
-                                            className="inline-flex items-center text-[10px] font-medium bg-white border border-[#d7e8ee] text-primary px-2 py-1 rounded-full"
+                                            className="inline-flex items-center text-[10px] font-medium bg-white border border-[#d7e8ee] text-primary px-2 py-1 rounded-md"
                                           >
                                             {reinstatement.label}
                                             {reinstatement.minimum_amount !=
@@ -259,7 +261,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                               return (
                                 <span
                                   key={i}
-                                  className="inline-flex items-center text-[10px] font-medium bg-primary/5 text-primary border border-primary/15 px-2 py-1 rounded-full"
+                                  className="inline-flex items-center text-[10px] font-medium bg-primary/5 text-primary border border-primary/15 px-2 py-1 rounded-md"
                                 >
                                   {limit.label ? `${limit.label}: ` : ""}
                                   {limit.amount != null
@@ -303,16 +305,16 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
               <table className="w-full min-w-max text-left text-sm">
                 <thead className="bg-[#fff8f0] text-[#1e3a5f]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3 font-semibold text-sm">
                       Excess Name
                     </th>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3 font-semibold text-sm">
                       Percentage
                     </th>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3 font-semibold text-sm">
                       Amount Range
                     </th>
-                    <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">
+                    <th className="px-4 py-3 font-semibold text-sm">
                       Conditions
                     </th>
                   </tr>
@@ -513,6 +515,11 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
     Record<string, boolean>
   >({});
 
+  // The latest recalculation started for each product. A response to an older
+  // one is dropped, so a slow reply can never put an earlier selection's price
+  // beside a later selection.
+  const recalculationRuns = useRef<Record<string, number>>({});
+
   const {
     vehicleValue,
     motorType,
@@ -525,8 +532,23 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
   const setSelectedAdditionalBenefitIds = useInsuranceStore(
     (state) => state.setSelectedAdditionalBenefitIds,
   );
-  const { seating_capacity, tonnage } = useVehicleStore();
+  const { seating_capacity, tonnage, vehicleDetails } = useVehicleStore();
+  const profile = useUserStore((state) => state.profile);
   const setCoverStep = useInsuranceStore((state) => state.setCoverStep);
+
+  // The vehicle searched before the plans, which comprehensive cover is priced on.
+  // Only its registration goes to the backend, which reads the make, model and year
+  // from the search itself. The purpose category prices a commercial vehicle's
+  // cover until it is registered.
+  const registrationNumber = vehicleDetails.vehicleNumber?.trim() ?? "";
+  const purposeType = Number(vehicleDetails.vehiclePurposeCategory) || 0;
+  const vehiclePricing = useMemo(
+    () => ({
+      vehicle_registration_number: registrationNumber || undefined,
+      purpose_type: purposeType || undefined,
+    }),
+    [registrationNumber, purposeType],
+  );
 
   useEffect(() => {
     let API_URL = "";
@@ -539,7 +561,13 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
           : ["COMMERCIAL", "PRIME COMMERCIAL VEHICLES"].includes(motorType.name)
             ? `tonnage=${tonnage}`
             : "";
-      API_URL = `${BASE_URL}&vehicle_value=${vehicleValue}${urlString ? `&${urlString}` : ""}`;
+      const pricing = new URLSearchParams();
+      if (registrationNumber) {
+        pricing.set("vehicle_registration_number", registrationNumber);
+      }
+      if (purposeType > 0) pricing.set("purpose_type", String(purposeType));
+      const pricingString = pricing.toString();
+      API_URL = `${BASE_URL}&vehicle_value=${vehicleValue}${urlString ? `&${urlString}` : ""}${pricingString ? `&${pricingString}` : ""}`;
     }
 
     if (selectedCover === "THIRD_PARTY") {
@@ -576,18 +604,29 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
     setCoverStep,
     tonnage,
     tpoCategory,
+    registrationNumber,
+    purposeType,
   ]);
 
   /**
    * Calls the premium recalculation API for a specific product and updates
    * its displayed premium in local state.
+   *
+   * If the price cannot be worked out, the add-on that was just ticked or
+   * unticked is put back as it was, so the price on the card is always the
+   * price of what is ticked, and the reason is shown.
    */
   const recalculatePremium = useCallback(
     async (
       productId: string,
       productRateId: string | undefined,
       selectedBenefits: AdditionalBenefit[],
+      previousBenefits: AdditionalBenefit[],
     ) => {
+      const run = (recalculationRuns.current[productId] ?? 0) + 1;
+      recalculationRuns.current[productId] = run;
+      const isLatest = () => recalculationRuns.current[productId] === run;
+
       setRecalculatingPremium((prev) => ({ ...prev, [productId]: true }));
       try {
         const response = await axiosClient.post(
@@ -597,8 +636,10 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
             vehicle_value: vehicleValue,
             product_rate_id: productRateId,
             additional_benefits: selectedBenefits.map((b) => b.id),
+            ...vehiclePricing,
           },
         );
+        if (!isLatest()) return;
         const data = response.data;
         // Accept either { premium_amount: { one_time_payment } } or { one_time_payment }
         const newPremium =
@@ -609,14 +650,37 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
             [productId]: newPremium,
           }));
         }
-      } catch {
-        // Silently keep original premium on error
+      } catch (err) {
+        if (!isLatest()) return;
+        setSelectedBenefitsPerProduct((prev) => ({
+          ...prev,
+          [productId]: previousBenefits,
+        }));
+        toast.error("Could not update the price", {
+          description: apiErrorMessage(err, "Please try again."),
+        });
       } finally {
-        setRecalculatingPremium((prev) => ({ ...prev, [productId]: false }));
+        if (isLatest()) {
+          setRecalculatingPremium((prev) => ({ ...prev, [productId]: false }));
+        }
       }
     },
-    [vehicleValue],
+    [vehicleValue, vehiclePricing],
   );
+
+  // Signed in when there is both an access token and a profile, as on the vehicle
+  // details page.
+  const isSignedIn = () => {
+    try {
+      const token = document.cookie
+        .split("; ")
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith(`${ACCESS_TOKEN}=`));
+      return Boolean(token && token.split("=")[1] && profile);
+    } catch {
+      return false;
+    }
+  };
 
   const handleSelect = (item: MotorSubTypeItem) => {
     const product = item.underwriter_product;
@@ -644,6 +708,14 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
       localStorage.getItem("insure_existing_vehicle") === "true";
     if (insuringExisting) {
       router.push("/dashboard/payment-summary");
+    } else if (product_type === "COMPREHENSIVE") {
+      // The vehicle was searched before the plans, so a signed-in customer goes
+      // on to pay and a guest signs up first.
+      router.push(
+        isSignedIn()
+          ? "/dashboard/payment-summary"
+          : `/personal-details?product_type=${product_type}&motor_type=${motor_type}`,
+      );
     } else {
       router.push(
         `/vehicle-details?product_type=${product_type}&motor_type=${motor_type}`,
@@ -666,17 +738,27 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
     productId: string,
     productRateId: string | undefined,
   ) => {
-    setSelectedBenefitsPerProduct((prev) => {
-      const current = prev[productId] ?? [];
-      const updated = event.target.checked
-        ? [...current, benefit]
-        : current.filter((b) => b.id !== benefit.id);
+    const previous = selectedBenefitsPerProduct[productId] ?? [];
+    // Add-ons in one group are alternatives, such as loss of use for 10, 20 or
+    // 30 days, so ticking one unticks any other from its group.
+    const updated = event.target.checked
+      ? [
+          ...previous.filter(
+            (b) =>
+              b.id !== benefit.id &&
+              !(benefit.group && b.group === benefit.group),
+          ),
+          benefit,
+        ]
+      : previous.filter((b) => b.id !== benefit.id);
 
-      // Recalculate premium for this product with the updated benefit selection
-      recalculatePremium(productId, productRateId, updated);
+    setSelectedBenefitsPerProduct((prev) => ({
+      ...prev,
+      [productId]: updated,
+    }));
 
-      return { ...prev, [productId]: updated };
-    });
+    // Recalculate premium for this product with the updated benefit selection
+    recalculatePremium(productId, productRateId, updated, previous);
   };
 
   return (
@@ -686,7 +768,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm overflow-hidden animate-pulse"
+              className="bg-white border border-[#d7e8ee] rounded-xl overflow-hidden animate-pulse"
             >
               <Skeleton className="h-24" />
               <div className="p-5 space-y-3">
@@ -717,6 +799,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
 
             const selectedBenefits =
               selectedBenefitsPerProduct[product?.id] ?? [];
+            const isUnderwriterRated = product?.rating_source === "underwriter";
             const displayPremium =
               recalculatedPremiums[product?.id] ??
               product?.premium_amount?.one_time_payment;
@@ -725,7 +808,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
             return (
               <div
                 key={index}
-                className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col"
+                className="bg-white border border-[#d7e8ee] rounded-xl transition-all duration-200 overflow-hidden flex flex-col"
               >
                 {/* Card header — navy band */}
                 <div className="bg-[#1e3a5f] px-5 py-4">
@@ -755,7 +838,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                             KES {displayPremium.toLocaleString()}
                           </p>
                         )}
-                        <p className="text-[10px] text-white/50 uppercase tracking-wide">
+                        <p className="text-xs text-white/60">
                           one-time premium
                         </p>
                       </div>
@@ -774,24 +857,22 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                   {/* Stat chips */}
                   <div className="flex flex-wrap gap-2 mb-4">
                     {item.product_rate?.rate != null && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-primary/5 text-primary border border-primary/15 px-2.5 py-1 rounded-full">
-                        <TrendingUp className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-md">
                         {item.product_rate?.rate}% rate
                       </span>
                     )}
                     {product?.period != null && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-full">
-                        <Clock className="w-3 h-3" />
+                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-md">
                         {product.period} days
                       </span>
                     )}
                     {product?.subtype && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-md">
                         {product.subtype}
                       </span>
                     )}
                     {product?.yom_range != null && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium bg-[#f0f6f9] text-[#1e3a5f] border border-[#d7e8ee] px-2.5 py-1 rounded-md">
                         {getYomRange(product.yom_range)}
                       </span>
                     )}
@@ -800,9 +881,8 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                   {/* Additional benefits */}
                   {hasAdditionalBenefits && (
                     <div className="mb-4">
-                      <div className="flex items-center gap-1.5 mb-2.5">
-                        <Sparkles className="w-3.5 h-3.5 text-primary" />
-                        <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
+                      <div className="mb-2.5">
+                        <p className="text-sm font-semibold text-[#1e3a5f]">
                           {item.product_rate?.additional_benefit_inclusivity ===
                           "EXCLUSIVE"
                             ? "Optional Add-ons"
@@ -817,16 +897,24 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                           const isExclusive =
                             item.product_rate
                               ?.additional_benefit_inclusivity === "EXCLUSIVE";
+                          // An add-on the underwriter includes free on this
+                          // vehicle, such as Sanlam's excess protector on a
+                          // premier car, is part of the cover already.
+                          const isIncludedFree =
+                            isUnderwriterRated && Boolean(benefit.inclusive);
                           // Auto-check if benefit is included/inclusive AND not exclusive mode
                           const isAutoChecked =
-                            !isExclusive &&
-                            (benefit.included || benefit.inclusive);
+                            isIncludedFree ||
+                            (!isExclusive &&
+                              (benefit.included || benefit.inclusive));
                           const shouldShowCheckbox =
-                            isExclusive || !benefit.included;
+                            !isIncludedFree &&
+                            (isExclusive || !benefit.included);
                           // Disable checkbox when auto-checked (included/inclusive in non-exclusive mode)
                           const isCheckboxDisabled =
-                            !isExclusive &&
-                            (benefit.included || benefit.inclusive);
+                            isIncludedFree ||
+                            (!isExclusive &&
+                              (benefit.included || benefit.inclusive));
 
                           return (
                             <label
@@ -861,15 +949,21 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                                 <p className="text-sm font-medium text-[#1e3a5f]">
                                   {benefit.name ?? "—"}
                                 </p>
-                                {((benefit.base_amount ?? 0) > 0 ||
-                                  (benefit.percentage ?? 0) > 0) && (
+                                {isIncludedFree ? (
                                   <p className="text-xs text-muted-foreground mt-0.5">
-                                    {(benefit.base_amount ?? 0) > 0
-                                      ? `${benefit.base_amount!.toLocaleString()} ${benefit.currency ?? ""}`
-                                      : `${benefit.percentage}%`}
-                                    {(benefit.duration_days ?? 0) > 0 &&
-                                      ` · ${benefit.duration_days} days`}
+                                    Included
                                   </p>
+                                ) : (
+                                  ((benefit.base_amount ?? 0) > 0 ||
+                                    (benefit.percentage ?? 0) > 0) && (
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                      {(benefit.base_amount ?? 0) > 0
+                                        ? `${benefit.base_amount!.toLocaleString()} ${benefit.currency ?? ""}`
+                                        : `${benefit.percentage}%`}
+                                      {(benefit.duration_days ?? 0) > 0 &&
+                                        ` · ${benefit.duration_days} days`}
+                                    </p>
+                                  )
                                 )}
                               </div>
                               {(isChecked || isAutoChecked) && (
@@ -918,7 +1012,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                       disabled={isRecalculating}
                       className="w-full bg-[#1e3a5f] hover:bg-[#397397] text-white gap-2"
                     >
-                      Select Plan <ArrowRight className="w-4 h-4" />
+                      Select Plan
                     </Button>
                   </div>
                 </div>

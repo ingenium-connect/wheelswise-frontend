@@ -18,12 +18,12 @@ import {
   Car,
   CheckCircle2,
   CreditCard,
+  Info,
   Loader2,
-  Shield,
-  Sparkles,
-  UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PREMIUM_RECALCULATION_ENDPOINT } from "@/utilities/endpoints";
+import { apiErrorMessage } from "@/utilities/api-error";
 
 /* ── Types ── */
 
@@ -36,6 +36,21 @@ type ConflictPolicy = {
 };
 
 type DoubleInsuranceStatus = "idle" | "checking" | "conflict" | "clear";
+
+type PricingStatus = "idle" | "pricing" | "priced" | "failed";
+
+const PRICING_FAILED = "We could not confirm the price for this vehicle.";
+
+/* ── Add-on helpers ── */
+
+function benefitAmount(benefit: AdditionalBenefit, includedFree: boolean) {
+  if (includedFree) return "Included";
+  if (benefit.base_amount > 0) {
+    return `${benefit.currency} ${benefit.base_amount.toLocaleString()}`;
+  }
+  if (benefit.percentage > 0) return `${benefit.percentage}%`;
+  return "";
+}
 
 /* ── Date helpers ── */
 
@@ -54,7 +69,9 @@ function addDays(iso: string, days: number) {
 
 const PaymentSummary = () => {
   const router = useRouter();
-  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+  // The id of the payment method chosen. The payment page reads it back from
+  // local storage as payment_method_id.
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] =
     useState<string>("");
 
   const [paymentMethods, setPaymentMethods] = useState<UIMappedPaymentMethod[]>(
@@ -78,12 +95,35 @@ const PaymentSummary = () => {
   const selectedAdditionalBenefitIds = useInsuranceStore(
     (s) => s.selectedAdditionalBenefitIds,
   );
+  const setVehicleSubType = useInsuranceStore((s) => s.setVehicleSubType);
+  const insuredValue = useInsuranceStore((s) => s.vehicleValue);
   const { vehicleDetails } = useVehicleStore();
   const referralCode = useInsuranceStore((s) => s.referralCode);
   const setReferralCode = useInsuranceStore((s) => s.setReferralCode);
   const [additionalBenefits, setAdditionalBenefits] = useState<
     AdditionalBenefit[]
   >([]);
+
+  const underwriterId = motorSubType?.underwriter_product.underwriter_id;
+  const period = motorSubType?.underwriter_product?.period;
+
+  // A product its underwriter prices, such as Sanlam's, is priced by them on the
+  // vehicle the backend found in the registration search. The plan was priced
+  // that way already; the price is confirmed again just before payment, since
+  // their rates can move in between and the purchase is charged at theirs.
+  const isUnderwriterRated =
+    motorSubType?.underwriter_product?.rating_source === "underwriter";
+  const [pricingStatus, setPricingStatus] = useState<PricingStatus>("idle");
+  const [pricingError, setPricingError] = useState("");
+  const [pricingAttempt, setPricingAttempt] = useState(0);
+  const [repricedFrom, setRepricedFrom] = useState<number | null>(null);
+
+  const productId = motorSubType?.underwriter_product?.id;
+  const productRateId = motorSubType?.product_rate?.id;
+  const benefitKey = selectedAdditionalBenefitIds.join(",");
+  const pricedValue = vehicleDetails.vehicleValue || insuredValue;
+  const registrationNumber = vehicleDetails.vehicleNumber?.trim() ?? "";
+  const purposeType = Number(vehicleDetails.vehiclePurposeCategory) || 0;
 
   const MappedPaymentMethods: Record<
     string,
@@ -96,20 +136,15 @@ const PaymentSummary = () => {
     },
     INSTALLMENT: {
       name: "Installment",
-      description: "Pay the full amount in 2 installments.",
+      description: "Pay the full amount in installments.",
       key: "installment",
     },
   };
 
   useEffect(() => {
-    if (motorSubType?.underwriter_product.premium_amount?.one_time_payment) {
-      setSelectedPaymentMethod("onetime");
-      setOneTimePayment(
-        motorSubType.underwriter_product.premium_amount.one_time_payment,
-      );
-    } else {
-      setSelectedPaymentMethod("installment");
-    }
+    setOneTimePayment(
+      motorSubType?.underwriter_product.premium_amount?.one_time_payment ?? 0,
+    );
   }, [motorSubType]);
 
   const methodMapper = useCallback(
@@ -118,10 +153,16 @@ const PaymentSummary = () => {
         .map((method: UIMappedPaymentMethod) => {
           const mapped = MappedPaymentMethods[method.name];
           if (!mapped) return null;
+          // The underwriter sets how many installments the premium is split
+          // into, as the method's duration.
+          const installments = Number(method.duration) || 0;
           return {
             ...method,
             name: mapped.name,
-            description: mapped.description,
+            description:
+              mapped.key === "installment" && installments > 0
+                ? `Pay the full amount in ${installments} installments.`
+                : mapped.description,
             uiKey: mapped.key,
           };
         })
@@ -133,40 +174,136 @@ const PaymentSummary = () => {
   );
 
   useEffect(() => {
-    const underwriterId = motorSubType?.underwriter_product.underwriter_id;
+    // A method chosen on an earlier visit, perhaps for another underwriter's
+    // plan, must not be paid with on this one.
+    localStorage.removeItem("payment_method_id");
+    setSelectedPaymentMethodId("");
     if (!underwriterId) return;
+
+    let active = true;
     axiosClient
       .get(`payment-method?underwriter_id=${underwriterId}`)
       .then((res) => {
-        const mappedMethods = methodMapper(res.data?.payment_method);
+        if (!active) return;
+        // Installments are offered wherever the underwriter has set them up,
+        // except where only one payment is taken: third-party cover, and a
+        // product its underwriter prices, whose installment amounts are
+        // theirs to set.
+        const installmentsAllowed =
+          cover === "COMPREHENSIVE" && !isUnderwriterRated;
+        const mappedMethods = methodMapper(res.data?.payment_method).filter(
+          (method) => method.uiKey !== "installment" || installmentsAllowed,
+        );
 
-        setPaymentMethods(mappedMethods ?? []);
-        if (mappedMethods.length > 0) {
-          localStorage.setItem("payment_method_id", mappedMethods[0].id);
-
-          setSelectedPaymentMethod(mappedMethods[0].uiKey);
-        }
+        setPaymentMethods(mappedMethods);
+        // Paying in one go is chosen by default.
+        const preferred =
+          mappedMethods.find((method) => method.uiKey === "onetime") ??
+          mappedMethods[0];
+        if (preferred) setSelectedPaymentMethodId(preferred.id);
       })
       .catch(() => {
+        if (!active) return;
         toast.error("Could not load payment methods. Please refresh the page.");
       });
-  }, [motorSubType, methodMapper]);
+
+    return () => {
+      active = false;
+    };
+  }, [underwriterId, cover, isUnderwriterRated, methodMapper]);
+
+  // Keep the stored method in step with the one chosen, by default or by hand.
+  useEffect(() => {
+    if (!selectedPaymentMethodId) return;
+    localStorage.setItem("payment_method_id", selectedPaymentMethodId);
+  }, [selectedPaymentMethodId]);
 
   useEffect(() => {
-    if (selectedAdditionalBenefitIds.length === 0) return;
+    // The add-ons of a product its underwriter prices are codes of theirs
+    // rather than rows of ours, so they are read from the plan's card instead.
+    if (isUnderwriterRated || selectedAdditionalBenefitIds.length === 0) return;
     axiosClient
       .post("benefit/additional", { ids: selectedAdditionalBenefitIds })
       .then((res) => setAdditionalBenefits(res.data ?? []))
       .catch(() => {
         toast.error("Could not load selected add-ons.");
       });
-  }, [selectedAdditionalBenefitIds]);
+  }, [isUnderwriterRated, selectedAdditionalBenefitIds]);
+
+  /* Confirm the price of a product its underwriter prices */
+  useEffect(() => {
+    if (!isUnderwriterRated || !productId) return;
+
+    let active = true;
+    setPricingStatus("pricing");
+    setPricingError("");
+
+    axiosClient
+      .post(PREMIUM_RECALCULATION_ENDPOINT, {
+        underwriter_product_id: productId,
+        vehicle_value: pricedValue,
+        product_rate_id: productRateId,
+        additional_benefits: benefitKey ? benefitKey.split(",") : [],
+        vehicle_registration_number: registrationNumber || undefined,
+        purpose_type: purposeType || undefined,
+      })
+      .then((res) => {
+        if (!active) return;
+        const premium =
+          res.data?.premium_amount?.one_time_payment ??
+          res.data?.one_time_payment;
+        const current = useInsuranceStore.getState().motorSubtype;
+        if (typeof premium !== "number" || premium <= 0 || !current) {
+          setPricingStatus("failed");
+          setPricingError(PRICING_FAILED);
+          return;
+        }
+
+        const shown =
+          current.underwriter_product.premium_amount?.one_time_payment;
+        if (shown != null && Math.abs(shown - premium) >= 1) {
+          setRepricedFrom(shown);
+        }
+
+        // The payment page charges the plan's stored premium, so the confirmed
+        // price is stored on the plan.
+        setVehicleSubType({
+          ...current,
+          underwriter_product: {
+            ...current.underwriter_product,
+            premium_amount: {
+              ...current.underwriter_product.premium_amount,
+              one_time_payment: premium,
+            },
+          },
+        });
+        setPricingStatus("priced");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setPricingStatus("failed");
+        setPricingError(apiErrorMessage(err, PRICING_FAILED));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    isUnderwriterRated,
+    productId,
+    productRateId,
+    benefitKey,
+    pricedValue,
+    registrationNumber,
+    purposeType,
+    pricingAttempt,
+    setVehicleSubType,
+  ]);
 
   /* Double-insurance check */
   useEffect(() => {
     if (!date) return;
 
-    const period = motorSubType?.underwriter_product?.period;
     const regNum = vehicleDetails.vehicleNumber;
 
     if (period == null || !regNum) return;
@@ -195,7 +332,7 @@ const PaymentSummary = () => {
         // On error let the user proceed — don't hard-block
         setDoubleInsuranceStatus("clear");
       });
-  }, [date, motorSubType, vehicleDetails.vehicleNumber]);
+  }, [date, period, vehicleDetails.vehicleNumber]);
 
   const productName =
     motorSubType?.underwriter_product.name ?? "Insurance Plan";
@@ -217,24 +354,35 @@ const PaymentSummary = () => {
     }
   };
 
+  const selectedPaymentMethod = paymentMethods.find(
+    (method) => method.id === selectedPaymentMethodId,
+  );
+  const paysInInstallments = selectedPaymentMethod?.uiKey === "installment";
+  const installmentCount = Number(selectedPaymentMethod?.duration) || 0;
+
+  const listedBenefits = isUnderwriterRated
+    ? (motorSubType?.underwriter_product.additional_benefits ?? []).filter(
+        (benefit) =>
+          benefit.inclusive ||
+          selectedAdditionalBenefitIds.includes(benefit.id),
+      )
+    : additionalBenefits;
+
   const canProceed =
     !!date &&
-    paymentMethods.length > 0 &&
+    selectedPaymentMethodId !== "" &&
     doubleInsuranceStatus !== "checking" &&
-    doubleInsuranceStatus !== "conflict";
+    doubleInsuranceStatus !== "conflict" &&
+    (!isUnderwriterRated || pricingStatus === "priced");
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm p-6 md:p-8 space-y-6">
+      <div className="bg-white border border-[#d7e8ee] rounded-xl p-6 md:p-8 space-y-6">
         {/* Plan overview */}
-        <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+        <Card className="border border-[#d7e8ee] overflow-hidden">
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-start gap-3">
               <div className="flex items-start gap-4 flex-1 min-w-0">
-                <div className="p-3 bg-primary/10 rounded-xl shrink-0">
-                  <Shield className="w-6 h-6 text-primary" />
-                </div>
                 <div className="min-w-0">
                   <h3 className="font-semibold text-[#1e3a5f] text-lg leading-tight">
                     {productName}
@@ -244,26 +392,21 @@ const PaymentSummary = () => {
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full shrink-0 self-start">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center text-xs font-medium text-[#1e3a5f] bg-[#f0f6f9] border border-[#d7e8ee] px-2.5 py-1 rounded-md shrink-0 self-start">
                 {coverLabel}
               </span>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#d7e8ee] pt-5 text-sm">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                  Vehicle
-                </p>
+                <p className="text-xs text-slate-500 mb-0.5">Vehicle</p>
                 <div className="flex items-center gap-1.5 font-medium text-[#1e3a5f]">
                   <Car className="w-3.5 h-3.5 text-primary" />
                   {vehicleDetails.vehicleNumber || "—"}
                 </div>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                  Premium
-                </p>
+                <p className="text-xs text-slate-500 mb-0.5">Premium</p>
                 <p className="font-semibold text-[#1e3a5f]">
                   KES{" "}
                   {oneTimePayment > 0 ? oneTimePayment.toLocaleString() : "—"}
@@ -273,19 +416,83 @@ const PaymentSummary = () => {
           </CardContent>
         </Card>
 
+        {/* Price confirmation for a product its underwriter prices */}
+        {isUnderwriterRated && pricingStatus === "pricing" && (
+          <div className="flex items-center gap-3 px-4 py-4 bg-blue-50 border border-blue-200 rounded-xl">
+            <Loader2 className="w-5 h-5 text-blue-600 animate-spin shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-blue-800">
+                Confirming your price
+              </p>
+              <p className="text-xs text-blue-600 mt-0.5">
+                {underwriterName} is confirming the price for your vehicle...
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isUnderwriterRated && pricingStatus === "failed" && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-red-800">
+                  This plan could not be priced for your vehicle
+                </p>
+                <p className="text-xs text-red-700 mt-0.5">{pricingError}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-red-200 text-red-800 hover:bg-red-100"
+                onClick={() => setPricingAttempt((attempt) => attempt + 1)}
+              >
+                Try again
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-red-200 text-red-800 hover:bg-red-100"
+                onClick={() => router.back()}
+              >
+                Choose another plan
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {isUnderwriterRated &&
+          pricingStatus === "priced" &&
+          repricedFrom != null && (
+            <div className="flex items-start gap-2.5 px-4 py-3 bg-blue-50 border border-blue-200 rounded-xl">
+              <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-blue-800">
+                The premium changed from KES {repricedFrom.toLocaleString()} to
+                KES{" "}
+                {(
+                  motorSubType?.underwriter_product.premium_amount
+                    ?.one_time_payment ?? 0
+                ).toLocaleString()}{" "}
+                since you chose this plan.
+              </p>
+            </div>
+          )}
+
         {/* Payment method */}
         {paymentMethods.length > 1 && (
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium px-1">
+            <p className="text-sm font-semibold text-[#1e3a5f] mb-3 px-1">
               Payment Method
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {paymentMethods.map((method) => {
-                const isSelected = selectedPaymentMethod === method.uiKey;
+                const isSelected = selectedPaymentMethodId === method.id;
                 return (
                   <Card
                     key={method.id}
-                    onClick={() => setSelectedPaymentMethod(method.uiKey)}
+                    onClick={() => setSelectedPaymentMethodId(method.id)}
                     className={`cursor-pointer transition-all border-2 ${
                       isSelected
                         ? "border-primary bg-primary/5"
@@ -321,20 +528,19 @@ const PaymentSummary = () => {
         )}
 
         {/* Additional benefits */}
-        {additionalBenefits.length > 0 && (
+        {listedBenefits.length > 0 && (
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium px-1">
+            <p className="text-sm font-semibold text-[#1e3a5f] mb-3 px-1">
               Add-ons
             </p>
-            <Card className="border border-[#d7e8ee] shadow-sm">
+            <Card className="border border-[#d7e8ee]">
               <CardContent className="p-5 space-y-3">
-                <div className="flex items-center gap-2 pb-3 border-b border-[#d7e8ee]">
-                  <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                <div className="pb-3 border-b border-[#d7e8ee]">
                   <p className="text-sm font-semibold text-[#1e3a5f]">
                     Selected Add-ons
                   </p>
                 </div>
-                {additionalBenefits.map((benefit) => (
+                {listedBenefits.map((benefit) => (
                   <div
                     key={benefit.id}
                     className="flex items-center justify-between gap-4"
@@ -346,9 +552,10 @@ const PaymentSummary = () => {
                       </p>
                     </div>
                     <p className="text-sm font-medium text-[#1e3a5f] shrink-0">
-                      {benefit.base_amount > 0
-                        ? `${benefit.currency} ${benefit.base_amount.toLocaleString()}`
-                        : `${benefit.percentage}%`}
+                      {benefitAmount(
+                        benefit,
+                        isUnderwriterRated && Boolean(benefit.inclusive),
+                      )}
                     </p>
                   </div>
                 ))}
@@ -359,15 +566,12 @@ const PaymentSummary = () => {
 
         {/* Referral code */}
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium px-1">
+          <p className="text-sm font-semibold text-[#1e3a5f] mb-3 px-1">
             Referral Code
           </p>
-          <Card className="border border-[#d7e8ee] shadow-sm">
+          <Card className="border border-[#d7e8ee]">
             <CardContent className="p-5">
               <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-                <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                  <UserPlus className="w-5 h-5 text-primary" />
-                </div>
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-[#1e3a5f]">
                     Have a referral code?
@@ -403,18 +607,16 @@ const PaymentSummary = () => {
 
         {/* Cover start date */}
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium px-1">
+          <p className="text-sm font-semibold text-[#1e3a5f] mb-3 px-1">
             Cover Start Date
           </p>
           <Card
-            className="border border-[#d7e8ee] shadow-sm cursor-pointer"
+            className="border border-[#d7e8ee] cursor-pointer"
             onClick={() => dateInputRef.current?.showPicker()}
           >
             <CardContent className="p-5">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                  <CalendarDays className="w-5 h-5 text-primary" />
-                </div>
+                <CalendarDays className="w-5 h-5 text-primary shrink-0" />
                 <div className="flex-1">
                   <p className="text-xs text-muted-foreground mb-1">
                     Select the date your cover should begin
@@ -493,18 +695,19 @@ const PaymentSummary = () => {
         </div>
 
         {/* Total payment */}
-        <Card className="border border-[#d7e8ee] shadow-sm bg-gradient-to-r from-[#1e3a5f] to-[#2e5e74]">
+        <Card className="border border-[#d7e8ee] bg-[#1e3a5f]">
           <CardContent className="p-6 flex items-center justify-between">
             <div>
-              <p className="text-white/70 text-xs uppercase tracking-widest font-medium">
-                Total Premium
-              </p>
+              <p className="text-white/70 text-sm font-medium">Total Premium</p>
               <p className="text-3xl font-bold text-white mt-1">
                 KES {oneTimePayment > 0 ? oneTimePayment.toLocaleString() : "0"}
               </p>
-            </div>
-            <div className="p-3 bg-white/10 rounded-xl">
-              <Shield className="w-7 h-7 text-white" />
+              {paysInInstallments && (
+                <p className="text-white/70 text-xs mt-1">
+                  Paid in {installmentCount > 0 ? `${installmentCount} ` : ""}
+                  installments. The first is charged when you pay.
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -531,7 +734,9 @@ const PaymentSummary = () => {
           >
             {doubleInsuranceStatus === "checking"
               ? "Checking coverage..."
-              : "Proceed to Payment"}
+              : isUnderwriterRated && pricingStatus === "pricing"
+                ? "Confirming price..."
+                : "Proceed to Payment"}
           </Button>
         </div>
         {paymentMethods.length === 0 && (

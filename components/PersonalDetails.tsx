@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { usePersonalDetailsStore } from "@/stores/personalDetailsStore";
 import { toast } from "sonner";
 import { useInsuranceStore } from "@/stores/insuranceStore";
-import { User, UserCircle, Fingerprint, Mail, Phone } from "lucide-react";
+import { UserCircle, Fingerprint, Mail, Phone } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TabsContent } from "@radix-ui/react-tabs";
 import { PersonalDetails as PersonalDetailsType } from "@/types/data";
@@ -90,8 +90,7 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
   };
 
   return (
-    <Card className="w-full border border-[#d7e8ee] shadow-sm overflow-hidden">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <Card className="w-full border border-[#d7e8ee] overflow-hidden">
       <CardContent className="p-6">
         {isCoOwned ? (
           <Tabs defaultValue="proposer" className="space-y-6">
@@ -112,18 +111,13 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="owner" className="space-y-6">
-              <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5">
-                <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-                  <UserCircle className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-[#1e3a5f] text-base">
-                    Owner Details
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Details of the car owner.
-                  </p>
-                </div>
+              <div>
+                <p className="font-semibold text-[#1e3a5f] text-base">
+                  Owner Details
+                </p>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  Details of the car owner.
+                </p>
               </div>
               <PersonalDetailsForm
                 form={form}
@@ -133,18 +127,13 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
               />
             </TabsContent>
             <TabsContent value="proposer" className="space-y-6">
-              <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5">
-                <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-                  <UserCircle className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-[#1e3a5f] text-base">
-                    Proposer Details
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Details of the policy holder.
-                  </p>
-                </div>
+              <div>
+                <p className="font-semibold text-[#1e3a5f] text-base">
+                  Proposer Details
+                </p>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  Details of the policy holder.
+                </p>
               </div>
               <PersonalDetailsForm
                 form={secondaryForm}
@@ -156,18 +145,13 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
           </Tabs>
         ) : (
           <>
-            <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5 mb-6">
-              <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-                <User className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-[#1e3a5f] text-base">
-                  Personal Details
-                </p>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  Please provide your personal information.
-                </p>
-              </div>
+            <div className="mb-6">
+              <p className="font-semibold text-[#1e3a5f] text-base">
+                Personal Details
+              </p>
+              <p className="text-sm text-slate-600 mt-0.5">
+                Please provide your personal information.
+              </p>
             </div>
             <PersonalDetailsForm
               form={form}
@@ -211,9 +195,7 @@ const PersonalDetailsForm = ({
     <form className="space-y-6">
       {/* Name */}
       <div>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-3">
-          Full Name
-        </p>
+        <p className="text-sm font-semibold text-[#1e3a5f] mb-3">Full Name</p>
         <div className="grid grid-cols-2 gap-4">
           <Field>
             <FieldLabel htmlFor="firstName" className="text-sm">
@@ -254,9 +236,7 @@ const PersonalDetailsForm = ({
 
       {/* Identity */}
       <div className="border-t border-[#d7e8ee] pt-6">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-4">
-          Identity
-        </p>
+        <p className="text-sm font-semibold text-[#1e3a5f] mb-4">Identity</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field>
             <FieldLabel htmlFor="idNumber" className="text-sm">
@@ -299,9 +279,7 @@ const PersonalDetailsForm = ({
 
       {/* Contact */}
       <div className="border-t border-[#d7e8ee] pt-6">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-4">
-          Contact
-        </p>
+        <p className="text-sm font-semibold text-[#1e3a5f] mb-4">Contact</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field>
             <FieldLabel htmlFor="phoneNumber" className="text-sm">

@@ -115,7 +115,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         <GlobalJsonLd />
@@ -126,7 +126,12 @@ export default function RootLayout({
           <div className="flex-1 flex flex-col">{children}</div>
           <Footer />
         </main>
-        <Toaster richColors position="top-center" />
+        {/* Sonner sets its own system font on the toaster; match the site. */}
+        <Toaster
+          richColors
+          position="top-center"
+          style={{ fontFamily: geistSans.style.fontFamily }}
+        />
       </body>
     </html>
   );

@@ -380,11 +380,7 @@ const Signup: React.FC<Props> = ({
   return (
     <>
       {personalDetails.user.phoneNumber ? (
-        <Card
-          className="border border-[#d7e8ee] shadow-sm overflow-hidden"
-          {...props}
-        >
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+        <Card className="border border-[#d7e8ee] overflow-hidden" {...props}>
           <CardContent className="p-6">
             <form onSubmit={handleSignup} className="space-y-5">
               {signupError && (

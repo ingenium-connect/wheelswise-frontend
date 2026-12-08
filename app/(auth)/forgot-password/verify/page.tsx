@@ -130,9 +130,9 @@ function ResetPinVerifyForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#d7e8ee] via-white to-[#e5f0f3] px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <div className="min-h-screen flex items-center justify-center bg-[#f0f6f9] px-4">
+      <div className="w-full max-w-md bg-white rounded-xl overflow-hidden">
+        <div className="h-1.5 bg-[#1e3a5f]" />
 
         <div className="p-8 space-y-6">
           <div className="flex justify-center">
@@ -146,9 +146,6 @@ function ResetPinVerifyForm() {
           </div>
 
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/10 rounded-full mb-3">
-              <span className="text-xl">📱</span>
-            </div>
             <h2 className="text-xl font-bold text-[#1e3a5f] mb-1">
               Verify Your Identity
             </h2>

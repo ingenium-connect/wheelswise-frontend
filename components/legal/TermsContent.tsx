@@ -380,9 +380,7 @@ export default function TermsContent() {
   const [activeTab, setActiveTab] = useState<TabId>("privacy");
 
   return (
-    <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm overflow-hidden">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
-
+    <div className="bg-white border border-[#d7e8ee] rounded-xl overflow-hidden">
       {/* Tab bar */}
       <div className="flex border-b border-[#d7e8ee] overflow-x-auto">
         {TABS.map(({ id, label, icon: Icon }) => (

@@ -14,7 +14,6 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Car } from "lucide-react";
 import {
   getVehicleValueLimitError,
   MAX_VEHICLE_VALUE,
@@ -93,29 +92,27 @@ const VehicleValue: React.FC<Props> = ({ product_type, motor_type }: Props) => {
     if (!isValid) return;
 
     setError("");
+    // Comprehensive cover is priced on the vehicle itself, which the backend reads
+    // from the registration search, so the vehicle is searched before the plans.
+    const nextStep =
+      product_type === "COMPREHENSIVE" ? "/vehicle-details" : "/motor-subtype";
     router.push(
-      `/motor-subtype?product_type=${product_type}&motor_type=${motor_type}`,
+      `${nextStep}?product_type=${product_type}&motor_type=${motor_type}`,
     );
   };
 
   return (
-    <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <Card className="border border-[#d7e8ee] overflow-hidden">
       <CardContent className="p-6">
         {/* Header */}
-        <div className="flex items-center gap-3 bg-primary/5 rounded-xl p-4 mb-6">
-          <div className="p-2.5 bg-white rounded-xl shadow-sm shrink-0">
-            <Car className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <p className="font-semibold text-[#1e3a5f]">Vehicle Information</p>
-            {selectedMotorType && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Motor type:{" "}
-                <span className="font-medium">{selectedMotorType.name}</span>
-              </p>
-            )}
-          </div>
+        <div className="mb-6">
+          <p className="font-semibold text-[#1e3a5f]">Vehicle Information</p>
+          {selectedMotorType && (
+            <p className="text-sm text-slate-600 mt-0.5">
+              Motor type:{" "}
+              <span className="font-medium">{selectedMotorType.name}</span>
+            </p>
+          )}
         </div>
 
         <FieldGroup>

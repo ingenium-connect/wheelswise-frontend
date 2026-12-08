@@ -158,9 +158,7 @@ export function CoverExtensionPanel({ policyId }: { policyId: string }) {
     <div className="mt-4 rounded-xl border border-[#d7e8ee] bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            Balance to pay
-          </p>
+          <p className="text-xs text-muted-foreground">Balance to pay</p>
           <p className="text-2xl font-bold text-[#1e3a5f]">
             {fmtCurrency(quote.amount_due)}
           </p>

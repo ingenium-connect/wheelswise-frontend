@@ -13,6 +13,7 @@ import { UserDocumentsCard } from "@/components/auth/user-documents-upload";
 import { VehicleCard } from "@/components/vehicle/vehicle-card";
 import DashboardBanner from "@/components/auth/dashboard-banner";
 import LinkExternalPolicyDialog from "@/components/dashboard/LinkExternalPolicyDialog";
+import { getPolicyStatus } from "@/utilities/policy-status";
 
 const VALID_TABS = ["home", "vehicle", "policies", "profile"] as const;
 type Tab = (typeof VALID_TABS)[number];
@@ -55,7 +56,7 @@ export default function DashboardTabs({
 
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-      <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex bg-white border border-[#d7e8ee] shadow-sm rounded-xl mb-8 p-1 h-auto">
+      <TabsList className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex bg-white border border-[#d7e8ee] rounded-xl mb-8 p-1 h-auto">
         <TabsTrigger
           value="home"
           className="flex items-center gap-1.5 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-white rounded-lg py-2"
@@ -102,24 +103,14 @@ export default function DashboardTabs({
           name={firstName}
           vehicleCount={vehicles?.length ?? 0}
           policyCount={
-            (policyPayload?.policies ?? []).filter((p) => {
-              const isExpired = new Date(p.end_date) <= new Date();
-              return p.is_paid && p.is_active && !p.is_cancelled && !isExpired;
-            }).length
+            (policyPayload?.policies ?? []).filter(
+              (p) => getPolicyStatus(p).state === "active",
+            ).length
           }
           expiringSoonCount={
             (policyPayload?.policies ?? []).filter((p) => {
-              const now = new Date();
-              const endDate = new Date(p.end_date);
-              const daysLeft =
-                (endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-              return (
-                p.is_paid &&
-                p.is_active &&
-                !p.is_cancelled &&
-                daysLeft > 0 &&
-                daysLeft <= 14
-              );
+              const status = getPolicyStatus(p);
+              return status.state === "active" && status.isExpiringSoon;
             }).length
           }
         />
@@ -144,9 +135,7 @@ export default function DashboardTabs({
 
         {!Array.isArray(vehicles) || vehicles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="p-5 bg-primary/10 rounded-full mb-4">
-              <Car className="w-10 h-10 text-primary" />
-            </div>
+            <Car className="w-10 h-10 text-primary mb-4 shrink-0" />
             <p className="font-medium text-[#1e3a5f] mb-1">No vehicles yet</p>
             <p className="text-sm text-muted-foreground mb-4">
               Add your first vehicle to get insured.
@@ -181,9 +170,7 @@ export default function DashboardTabs({
 
         {!policyPayload?.policies?.length ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="p-5 bg-primary/10 rounded-full mb-4">
-              <FileText className="w-10 h-10 text-primary" />
-            </div>
+            <FileText className="w-10 h-10 text-primary mb-4 shrink-0" />
             <p className="font-medium text-[#1e3a5f] mb-1">No policies found</p>
             <p className="text-sm text-muted-foreground mb-4">
               Purchase a policy to protect your vehicle.

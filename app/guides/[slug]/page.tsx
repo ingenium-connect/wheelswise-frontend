@@ -361,7 +361,7 @@ export default async function GuidePage({
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           {/* Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
@@ -382,12 +382,8 @@ export default async function GuidePage({
           </nav>
 
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2.5 bg-white/10 rounded-xl">
-              <BookOpen className="w-6 h-6 text-white" />
-            </div>
-            <p className="text-white/70 text-sm uppercase tracking-widest font-medium">
-              Guide
-            </p>
+            <BookOpen className="w-6 h-6 text-white shrink-0" />
+            <p className="text-white/70 text-sm font-medium">Guide</p>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight max-w-3xl">
             {guide.title}
@@ -399,8 +395,7 @@ export default async function GuidePage({
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-3xl mx-auto">
           {/* Intro */}
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden mb-6">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden mb-6">
             <CardContent className="p-6 md:p-8">
               <p className="text-sm text-[#334e68] leading-relaxed">
                 {guide.intro}
@@ -412,7 +407,7 @@ export default async function GuidePage({
           {guide.sections.map((section) => (
             <Card
               key={section.heading}
-              className="border border-[#d7e8ee] shadow-sm mb-4"
+              className="border border-[#d7e8ee] mb-4"
             >
               <CardContent className="p-6 md:p-8">
                 <h2 className="text-lg font-bold text-[#1e3a5f] mb-4">
@@ -448,7 +443,7 @@ export default async function GuidePage({
       {/* CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-3xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Get Insured Today
             </h2>

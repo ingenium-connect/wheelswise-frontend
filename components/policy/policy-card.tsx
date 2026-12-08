@@ -37,6 +37,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { useUserStore } from "@/stores/userStore";
+import { getPolicyStatus } from "@/utilities/policy-status";
 
 type Props = {
   policy: InsurancePolicy;
@@ -50,10 +51,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
   const [completingPayment, setCompletingPayment] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
-  const daysRemaining = policy.remaining_days_to_expiry;
-  const isExpired = daysRemaining != null && daysRemaining < 0;
-  const isExpiringSoon =
-    !isExpired && daysRemaining != null && daysRemaining <= 30;
+  const { daysRemaining, isExpired, isExpiringSoon } = getPolicyStatus(policy);
 
   const isCancelled = policy.is_cancelled;
   const isPendingPayment = !policy.is_paid && !isCancelled;
@@ -184,7 +182,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
 
   return (
     <>
-      <Card className="border border-[#d7e8ee] shadow-md hover:shadow-xl transition-shadow duration-200 rounded-2xl overflow-hidden">
+      <Card className="border border-[#d7e8ee] duration-200 rounded-xl overflow-hidden">
         {/* Status bar */}
         <div className={`h-1.5 w-full ${statusBarColor}`} />
 
@@ -194,9 +192,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
             {/* Row 1: vehicle info + days badge */}
             <div className="flex items-start gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                  <Shield className="w-6 h-6 text-primary" />
-                </div>
+                <Shield className="w-6 h-6 text-primary shrink-0" />
                 <div className="min-w-0">
                   <h3 className="font-semibold text-[#1e3a5f] truncate">
                     {policy.vehicle_details.make} {policy.vehicle_details.model}
@@ -264,9 +260,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
 
             {/* Start date — editable */}
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                Start date
-              </p>
+              <p className="text-xs text-muted-foreground mb-0.5">Start date</p>
               <div className="flex items-center gap-1.5">
                 <p className="font-semibold text-[#1e3a5f]">
                   {startDate.toDateString()}
@@ -287,7 +281,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-auto p-0 shadow-xl border-[#d7e8ee]"
+                      className="w-auto p-0 border-[#d7e8ee]"
                       align="start"
                       sideOffset={8}
                     >
@@ -350,9 +344,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
           </DialogHeader>
           {/* TODO: create a unified and decoupled payment method component */}
           <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-            <div className="p-2.5 bg-primary/10 rounded-xl">
-              <Smartphone className="w-5 h-5 text-primary" />
-            </div>
+            <Smartphone className="w-5 h-5 text-primary shrink-0" />
             <div>
               <p className="text-sm font-semibold text-[#1e3a5f]">
                 M-Pesa STK Push
@@ -404,9 +396,7 @@ const InfoBlock = ({
   subColor?: string;
 }) => (
   <div>
-    <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-      {label}
-    </p>
+    <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
     <p className="font-semibold text-[#1e3a5f]">{value}</p>
     {sub && <p className={`text-[11px] mt-0.5 ${subColor}`}>{sub}</p>}
   </div>

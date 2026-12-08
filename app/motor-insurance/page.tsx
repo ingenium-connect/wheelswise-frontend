@@ -133,10 +133,7 @@ export default function MotorInsurancePage() {
 
       {/* Hero */}
       <div className="px-4 md:px-8 pt-6 pb-2">
-        <div className="max-w-5xl mx-auto bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-12 py-12 shadow-lg">
-          <p className="text-white/70 text-sm mb-2 uppercase tracking-widest font-medium">
-            Motor Insurance
-          </p>
+        <div className="max-w-5xl mx-auto bg-[#1e3a5f] rounded-xl px-6 md:px-12 py-12">
           <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight max-w-2xl">
             Motor Insurance in Kenya
           </h1>
@@ -165,13 +162,10 @@ export default function MotorInsurancePage() {
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-6">
           {/* Comprehensive */}
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2.5 bg-primary/10 rounded-xl">
-                  <Shield className="w-6 h-6 text-primary" />
-                </div>
+                <Shield className="w-6 h-6 text-primary shrink-0" />
                 <h2 className="text-lg font-bold text-[#1e3a5f]">
                   Comprehensive Cover
                 </h2>
@@ -199,13 +193,10 @@ export default function MotorInsurancePage() {
           </Card>
 
           {/* TPO */}
-          <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+          <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2.5 bg-primary/10 rounded-xl">
-                  <ShieldAlert className="w-6 h-6 text-primary" />
-                </div>
+                <ShieldAlert className="w-6 h-6 text-primary shrink-0" />
                 <h2 className="text-lg font-bold text-[#1e3a5f]">
                   Third Party Only (TPO)
                 </h2>
@@ -235,9 +226,6 @@ export default function MotorInsurancePage() {
       {/* Vehicle Types */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Vehicle Types
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Vehicles We Cover
           </h2>
@@ -245,15 +233,10 @@ export default function MotorInsurancePage() {
             {vehicleTypes.map((vt) => {
               const Icon = vt.icon;
               return (
-                <Card
-                  key={vt.title}
-                  className="border border-[#d7e8ee] shadow-sm"
-                >
+                <Card key={vt.title} className="border border-[#d7e8ee]">
                   <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="p-2.5 bg-primary/10 rounded-xl">
-                        <Icon className="w-5 h-5 text-primary" />
-                      </div>
+                      <Icon className="w-5 h-5 text-primary shrink-0" />
                       <h3 className="text-sm font-bold text-[#1e3a5f]">
                         {vt.title}
                       </h3>
@@ -272,9 +255,6 @@ export default function MotorInsurancePage() {
       {/* Why Wheelswise */}
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">
-            Why Wheelswise
-          </p>
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             The Smarter Way to Get Insured
           </h2>
@@ -282,14 +262,9 @@ export default function MotorInsurancePage() {
             {features.map((f) => {
               const Icon = f.icon;
               return (
-                <Card
-                  key={f.title}
-                  className="border border-[#d7e8ee] shadow-sm"
-                >
+                <Card key={f.title} className="border border-[#d7e8ee]">
                   <CardContent className="p-5">
-                    <div className="p-2.5 bg-primary/10 rounded-xl w-fit mb-3">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
+                    <Icon className="w-5 h-5 text-primary mb-3 shrink-0" />
                     <h3 className="text-sm font-bold text-[#1e3a5f] mb-1.5">
                       {f.title}
                     </h3>
@@ -307,7 +282,7 @@ export default function MotorInsurancePage() {
       {/* Bottom CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-10 text-center shadow-lg">
+          <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-10 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
               Ready to Get Insured?
             </h2>

@@ -3,7 +3,7 @@
 import { axiosClient } from "@/utilities/axios-client";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import { Loader2, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -95,20 +95,15 @@ export default function VehicleSearch({
   return (
     <form
       onSubmit={searchVehicle}
-      className="space-y-6 border-[#d7e8ee] bg-white shadow-lg p-4 rounded-md"
+      className="space-y-6 border-[#d7e8ee] bg-white p-4 rounded-md"
     >
-      <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5">
-        <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-          <Search className="w-6 h-6 text-primary" />
-        </div>
-        <div>
-          <p className="font-semibold text-[#1e3a5f] text-base">
-            Search by Registration
-          </p>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Enter your vehicle registration number.
-          </p>
-        </div>
+      <div>
+        <p className="font-semibold text-[#1e3a5f] text-base">
+          Search by Registration
+        </p>
+        <p className="text-sm text-slate-600 mt-0.5">
+          Enter your vehicle registration number.
+        </p>
       </div>
       <div className="flex flex-col gap-4">
         <Field>

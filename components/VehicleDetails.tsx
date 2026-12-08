@@ -17,17 +17,7 @@ import { Card, CardContent } from "./ui/card";
 import { axiosAuthClient, axiosClient } from "@/utilities/axios-client";
 import { usePersonalDetailsStore } from "@/stores/personalDetailsStore";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  Loader2,
-  LucideCar,
-  LucideCog,
-  LucideFileSignature,
-  LucideSettings,
-  LucideUser,
-  LucideUsers,
-  Search,
-} from "lucide-react";
+import { AlertCircle, Loader2, LucideUser, LucideUsers } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { useVehicleStore } from "@/stores/vehicleStore";
 import { useUserStore } from "@/stores/userStore";
@@ -197,6 +187,10 @@ const VehicleDetails = ({
   }, [form.vehiclePurpose, motor_type, motorType]);
 
   const isThirdParty = product_type === "THIRD_PARTY";
+  // Comprehensive cover is priced on the vehicle found here, so its plans are chosen
+  // after this page rather than before it.
+  const choosesPlanNext = product_type === "COMPREHENSIVE";
+  const plansPage = `/motor-subtype?product_type=${product_type}&motor_type=${motor_type}`;
   const vehicleValueError = isThirdParty
     ? ""
     : getVehicleValueLimitError(form.vehicleValue);
@@ -266,7 +260,11 @@ const VehicleDetails = ({
       }
 
       const vehicleYear = parseInt(vehicle.yearOfManufacture);
-      const maxAgeAllowed = motorSubType?.underwriter_product.yom_range;
+      // Only a plan already chosen limits the vehicle's age here. Comprehensive plans
+      // are chosen next, and are listed for the vehicle's age instead.
+      const maxAgeAllowed = choosesPlanNext
+        ? undefined
+        : motorSubType?.underwriter_product.yom_range;
 
       if (maxAgeAllowed && vehicleYear) {
         const vehicleAge = currentYear - vehicleYear;
@@ -446,7 +444,7 @@ const VehicleDetails = ({
         setSubmitting(false);
       }
     } else if (isAuthenticated) {
-      // Logged-in user: register vehicle and go to payment summary
+      // Logged-in user: register vehicle, then choose a plan or pay
       setSubmitting(true);
 
       try {
@@ -461,7 +459,7 @@ const VehicleDetails = ({
         }
         toast.success("Vehicle registered successfully.");
         reset();
-        router.push("/dashboard/payment-summary");
+        router.push(choosesPlanNext ? plansPage : "/dashboard/payment-summary");
         router.refresh();
       } catch (err) {
         console.error("Vehicle registration failed:", err);
@@ -470,12 +468,14 @@ const VehicleDetails = ({
         setSubmitting(false);
       }
     } else {
-      // Guest user: continue to personal details
+      // Guest user: choose a plan, or continue to personal details
       setTimeout(() => {
         toast.success("Vehicle details saved.", { duration: 2000 });
         reset();
         router.push(
-          `/personal-details?product_type=${product_type}&motor_type=${motor_type}`,
+          choosesPlanNext
+            ? plansPage
+            : `/personal-details?product_type=${product_type}&motor_type=${motor_type}`,
         );
       }, 200);
     }
@@ -534,26 +534,19 @@ const VehicleDetails = ({
         </Alert>
       )}
 
-      <Card className="w-full border border-[#d7e8ee] shadow-sm overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+      <Card className="w-full border border-[#d7e8ee] overflow-hidden">
         <CardContent className="p-6">
           {/* Search state */}
           <div>
             {searchStatus === "idle" ? (
               <form onSubmit={searchVehicle} className="space-y-6">
-                <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5">
-                  <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-                    <Search className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-[#1e3a5f] text-base">
-                      Search by Registration
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      Enter your vehicle registration number to auto-fill
-                      details.
-                    </p>
-                  </div>
+                <div>
+                  <p className="font-semibold text-[#1e3a5f] text-base">
+                    Search by Registration
+                  </p>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Enter your vehicle registration number to auto-fill details.
+                  </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="flex-1">
@@ -589,7 +582,7 @@ const VehicleDetails = ({
               // prefetched vehicle details preview
               <>
                 <div className="text-center mb-8">
-                  <h3 className="text-sm uppercase tracking-widest text-muted-foreground font-medium mb-2">
+                  <h3 className="text-sm text-slate-600 font-medium mb-2">
                     Vehicle Found
                   </h3>
                   <div className="flex flex-col items-center">
@@ -604,43 +597,31 @@ const VehicleDetails = ({
 
                 {/* Vehicle specs */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                  <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                    <LucideCar className="w-5 h-5 text-primary mb-2" />
-                    <p className="text-xs font-medium text-[#1e3a5f]">
+                  <div className="p-3 rounded-lg border border-[#d7e8ee]">
+                    <p className="text-xs text-slate-500">Body</p>
+                    <p className="text-sm font-medium text-[#1e3a5f]">
                       {form.bodyType}
                     </p>
-                    <p className="text-[10px] text-muted-foreground uppercase">
-                      Body
-                    </p>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                    <LucideCog className="w-5 h-5 text-primary mb-2" />
-                    <p className="text-xs font-medium text-[#1e3a5f]">
+                  <div className="p-3 rounded-lg border border-[#d7e8ee]">
+                    <p className="text-xs text-slate-500">Engine</p>
+                    <p className="text-sm font-medium text-[#1e3a5f]">
                       {form.engineCapacity} CC
                     </p>
-                    <p className="text-[10px] text-muted-foreground uppercase">
-                      Engine
-                    </p>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                    <LucideFileSignature className="w-5 h-5 text-primary mb-2" />
-                    <p className="text-xs font-medium text-[#1e3a5f] truncate max-w-[80px]">
+                  <div className="min-w-0 p-3 rounded-lg border border-[#d7e8ee]">
+                    <p className="text-xs text-slate-500">Chassis</p>
+                    <p className="text-sm font-medium text-[#1e3a5f] truncate">
                       {form.chassisNumber}
                     </p>
-                    <p className="text-[10px] text-muted-foreground uppercase">
-                      Chassis
-                    </p>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                    <LucideSettings className="w-5 h-5 text-primary mb-2" />
-                    <p className="text-xs font-medium text-[#1e3a5f] truncate max-w-[80px]">
+                  <div className="min-w-0 p-3 rounded-lg border border-[#d7e8ee]">
+                    <p className="text-xs text-slate-500">Engine #</p>
+                    <p className="text-sm font-medium text-[#1e3a5f] truncate">
                       {form.engineNumber}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground uppercase">
-                      Engine #
                     </p>
                   </div>
                 </div>
@@ -680,7 +661,7 @@ const VehicleDetails = ({
 
                 {/* vehicle purpose */}
                 <div className="my-6">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-3">
+                  <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                     Vehicle purpose ({form.vehiclePurpose})
                   </p>
 
@@ -727,7 +708,7 @@ const VehicleDetails = ({
 
                 {/* vehicle ownership */}
                 <div className="py-6">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium mb-3">
+                  <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                     Vehicle ownership
                   </p>
 
