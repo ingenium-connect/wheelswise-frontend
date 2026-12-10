@@ -25,6 +25,7 @@ import {
   LogbookViewer,
   LogbookUploadPlaceholder,
 } from "@/components/vehicle/logbook-viewer";
+import { ServiceHistory } from "@/components/vehicle/service-history";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -202,6 +203,12 @@ export default async function VehicleDetailPage({
             />
           )}
         </Section>
+
+        {/* Service History */}
+        <ServiceHistory
+          vehicleId={vehicle.id}
+          yearOfManufacture={vehicle.year_of_manufacture}
+        />
 
         {/* Active Policy */}
         {policy && (
