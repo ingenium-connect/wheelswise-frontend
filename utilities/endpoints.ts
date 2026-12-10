@@ -56,3 +56,15 @@ export const LINK_POLICY_ENDPOINT = "/link-policy";
 // path. GET reads what is still owed after a valuation; POST sends the STK prompt.
 export const coverExtensionEndpoint = (policyId: string) =>
   `/policy/${policyId}/cover-extension`;
+
+// SERVICE HISTORY
+// A vehicle's service records. GET lists them, the most recent service first, and POST
+// adds one. A record is never edited: a wrong one is voided, which takes it out of the
+// history.
+export const vehicleServiceRecordsEndpoint = (vehicleId: string) =>
+  `/vehicle/${encodeURIComponent(vehicleId)}/service-records`;
+export const voidServiceRecordEndpoint = (
+  vehicleId: string,
+  recordId: string,
+) =>
+  `${vehicleServiceRecordsEndpoint(vehicleId)}/${encodeURIComponent(recordId)}/void`;

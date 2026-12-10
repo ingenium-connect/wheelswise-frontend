@@ -522,7 +522,7 @@ export type vehicleSearchResponseType = {
   };
   regNo?: string;
   vehicleValue?: number | undefined;
-  purposeCategory?: number
+  purposeCategory?: number;
 };
 
 /**
@@ -559,4 +559,34 @@ export type CoverExtension = {
   failure_reason?: string;
   date_created?: string;
   updated_at?: string;
+};
+
+/**
+ * One service of a vehicle, as its owner recorded it. A record is never edited: a
+ * wrong one is voided, which takes it out of the history for good.
+ */
+export type ServiceRecord = {
+  id: string;
+  vehicle_id: string;
+  /** The day of the service: its midnight in Nairobi, as an ISO date-time. */
+  service_date: string;
+  odometer_km: number;
+  parts_replaced: string[];
+  garage?: string;
+  notes?: string;
+  date_created: string;
+};
+
+/** A vehicle's service records, the most recent service first. */
+export type ServiceHistory = {
+  service_records: ServiceRecord[];
+};
+
+export type CreateServiceRecordPayload = {
+  /** YYYY-MM-DD */
+  service_date: string;
+  odometer_km: number;
+  parts_replaced: string[];
+  garage?: string;
+  notes?: string;
 };
