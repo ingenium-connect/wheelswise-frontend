@@ -28,7 +28,12 @@ export default function middleware(request: NextRequest) {
       pathname.startsWith("/register") ||
       pathname.startsWith("/login"))
   ) {
-    return NextResponse.redirect(new URL(`/dashboard`, request.url));
+    const dashboard = new URL(`/dashboard`, request.url);
+    // An agent's share link lands on "/?ref=CODE": keep the code through the
+    // redirect, so a signed-in customer following it is credited to the agent too.
+    const referralCode = request.nextUrl.searchParams.get("ref");
+    if (referralCode) dashboard.searchParams.set("ref", referralCode);
+    return NextResponse.redirect(dashboard);
   }
 
   // If user is unauthenticated and trying to access a protected route redirect to /
