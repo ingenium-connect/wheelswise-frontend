@@ -72,6 +72,7 @@ const PaymentMethod = ({ token }: Props) => {
     (s) => s.selectedAdditionalBenefitIds,
   );
   const referralCode = useInsuranceStore((s) => s.referralCode);
+  const setReferralCode = useInsuranceStore((s) => s.setReferralCode);
   const router = useRouter();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -196,6 +197,23 @@ const PaymentMethod = ({ token }: Props) => {
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="text-red-700">
               {error}
+              {/* The backend refuses a referral code that is unknown or no
+                  longer active, before anything is charged. Let the customer
+                  drop it and pay without one rather than go back a step. */}
+              {referralCode && /referral code/i.test(error) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 block"
+                  onClick={() => {
+                    setReferralCode(null);
+                    setError("");
+                  }}
+                >
+                  Remove the referral code
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}

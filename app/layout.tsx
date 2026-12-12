@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import NextTopLoader from "nextjs-toploader";
 import Header from "@/components/layout/Header";
 import ClearClientState from "@/components/auth/ClearClientState";
+import ReferralCodeCapture from "@/components/referral/ReferralCodeCapture";
 import GlobalJsonLd from "@/components/seo/GlobalJsonLd";
 
 const geistSans = Geist({
@@ -123,6 +124,7 @@ export default function RootLayout({
         <main className="flex flex-col min-h-screen">
           <Header />
           <ClearClientState />
+          <ReferralCodeCapture />
           <div className="flex-1 flex flex-col">{children}</div>
           <Footer />
         </main>
