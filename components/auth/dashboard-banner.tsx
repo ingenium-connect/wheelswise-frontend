@@ -4,11 +4,12 @@ import { Car, FileText, AlertTriangle, Plus, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
+/** A count is null when its data couldn't be loaded: shown as a dash, not 0. */
 type Props = {
   name: string;
-  vehicleCount: number;
-  policyCount: number;
-  expiringSoonCount: number;
+  vehicleCount: number | null;
+  policyCount: number | null;
+  expiringSoonCount: number | null;
 };
 
 const DashboardBanner = ({
@@ -68,7 +69,7 @@ const DashboardBanner = ({
                     {stat.icon}
                   </div>
                   <p className="text-3xl font-bold text-[#1e3a5f]">
-                    {stat.value ?? 0}
+                    {stat.value ?? "—"}
                   </p>
                   <p className="text-xs text-muted-foreground">{stat.label}</p>
                 </CardContent>

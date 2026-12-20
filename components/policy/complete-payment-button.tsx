@@ -4,24 +4,22 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { axiosClient } from "@/utilities/axios-client";
+import { axiosAuthClient } from "@/utilities/axios-client";
 import { POLICY_COMPLETE_PURCHASE_ENDPOINT } from "@/utilities/endpoints";
 
 type Props = {
   policyId: string;
-  token: string;
 };
 
-export function CompletePaymentButton({ policyId, token }: Props) {
+export function CompletePaymentButton({ policyId }: Props) {
   const [loading, setLoading] = useState(false);
 
   async function handleComplete() {
     setLoading(true);
     try {
-      await axiosClient.post(
+      await axiosAuthClient.post(
         `${POLICY_COMPLETE_PURCHASE_ENDPOINT}/${policyId}`,
         {},
-        { headers: { Authorization: `Bearer ${token}` } },
       );
       toast.success("Payment completed successfully.");
     } catch {

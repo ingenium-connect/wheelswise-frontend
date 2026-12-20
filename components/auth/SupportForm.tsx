@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { axiosClient } from "@/utilities/axios-client";
 import { SUPPORT_REQUEST_ENDPOINT } from "@/utilities/endpoints";
+import { usePageDraft } from "@/hooks/usePageDraft";
 import {
   Select,
   SelectContent,
@@ -30,7 +31,9 @@ const CATEGORIES: { label: string; value: string }[] = [
 export default function SupportForm() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
+  // A page draft, so that a reload (such as switching "Desktop site" on a phone)
+  // keeps the request being written.
+  const [form, setForm, clearFormDraft] = usePageDraft("support:request", {
     name: "",
     email: "",
     phone: "",
@@ -56,6 +59,7 @@ export default function SupportForm() {
     setLoading(true);
     try {
       await axiosClient.post(SUPPORT_REQUEST_ENDPOINT, form);
+      clearFormDraft();
       toast.success("Support request submitted. We'll be in touch shortly.");
       router.push("/dashboard");
     } catch {
@@ -143,7 +147,10 @@ export default function SupportForm() {
                   <label className="block text-xs font-medium text-[#1e3a5f] mb-1.5">
                     Category
                   </label>
-                  <Select onValueChange={handleCategoryChange}>
+                  <Select
+                    value={form.category}
+                    onValueChange={handleCategoryChange}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="select a category" />
                     </SelectTrigger>

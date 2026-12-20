@@ -16,17 +16,37 @@ import {
   MAX_VEHICLE_VALUE,
 } from "@/utilities/validation-schemas";
 import { useInsuranceStore } from "@/stores/insuranceStore";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import {
+  RestoreDrafts,
+  useLoadedWithPage,
+  usePageDraft,
+} from "@/hooks/usePageDraft";
 
 export default function AddVehiclePage() {
   const vehicleValue = useInsuranceStore((s) => s.vehicleValue);
   const setVehicleValue = useInsuranceStore((s) => s.setVehicleValue);
   const vehicleValueError = getVehicleValueLimitError(vehicleValue);
-  const [motorType, setMotorType] = useState<string | undefined>(undefined);
-  const [showSearch, setShowSearch] = useState(false);
+  // Page drafts, so that a reload (such as switching "Desktop site" on a phone)
+  // keeps the step and what was entered. An empty motor type is none chosen yet.
+  const [motorType, setMotorType] = usePageDraft("add-vehicle:motor-type", "");
+  const [showSearch, setShowSearch] = usePageDraft(
+    "add-vehicle:show-search",
+    false,
+  );
+  const loadedWithPage = useLoadedWithPage();
+  // Whether the search step was opened here rather than brought back by a
+  // reload: only a reload brings back the search itself too.
+  const [openedSearchHere, setOpenedSearchHere] = useState(false);
+
+  // The value is kept in the store, where a purchase may have left one. Arriving
+  // here starts with the field empty, as the customer sees it; a reload keeps it.
+  useEffect(() => {
+    if (!loadedWithPage) setVehicleValue(0);
+  }, [loadedWithPage, setVehicleValue]);
 
   const MOTOR_TYPES = [
     { value: "PRIVATE", label: "Private" },
@@ -43,6 +63,7 @@ export default function AddVehiclePage() {
       return;
     }
 
+    setOpenedSearchHere(true);
     setShowSearch(true);
   };
 
@@ -55,7 +76,9 @@ export default function AddVehiclePage() {
       <div className="mt-4">
         {showSearch ? (
           <div className="max-w-2xl mx-auto">
-            <VehicleDetails motor_type={motorType} isAddVehicleOnly={true} />
+            <RestoreDrafts value={loadedWithPage && !openedSearchHere}>
+              <VehicleDetails motor_type={motorType} isAddVehicleOnly={true} />
+            </RestoreDrafts>
           </div>
         ) : (
           <Card className="border border-[#d7e8ee] overflow-hidden w-full max-w-2xl mx-auto">
@@ -71,6 +94,7 @@ export default function AddVehiclePage() {
                     min={0}
                     max={MAX_VEHICLE_VALUE}
                     aria-invalid={Boolean(vehicleValueError)}
+                    value={vehicleValue || ""}
                     onChange={(e) => setVehicleValue(Number(e.target.value))}
                     placeholder="e.g. 800000"
                   />

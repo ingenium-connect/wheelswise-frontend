@@ -13,17 +13,24 @@ import { UserDocumentsCard } from "@/components/auth/user-documents-upload";
 import { VehicleCard } from "@/components/vehicle/vehicle-card";
 import DashboardBanner from "@/components/auth/dashboard-banner";
 import LinkExternalPolicyDialog from "@/components/dashboard/LinkExternalPolicyDialog";
+import LoadFailed from "@/components/dashboard/LoadFailed";
 import { getPolicyStatus } from "@/utilities/policy-status";
 
 const VALID_TABS = ["home", "vehicle", "policies", "profile"] as const;
 type Tab = (typeof VALID_TABS)[number];
+
+const NOT_RESPONDING =
+  "Our system isn't responding right now. Please try again in a moment.";
 
 type Props = {
   firstName: string;
   vehicles: Vehicle[] | undefined;
   policyPayload: policyResponse | undefined;
   profile: UserProfile | undefined;
-  token: string;
+  /** The backend failed to send the vehicles: say so, rather than "none". */
+  vehiclesFailed?: boolean;
+  /** The backend failed to send the policies: say so, rather than "none". */
+  policiesFailed?: boolean;
 };
 
 export default function DashboardTabs({
@@ -31,7 +38,8 @@ export default function DashboardTabs({
   vehicles,
   policyPayload,
   profile,
-  token,
+  vehiclesFailed = false,
+  policiesFailed = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -101,17 +109,21 @@ export default function DashboardTabs({
       <TabsContent value="home">
         <DashboardBanner
           name={firstName}
-          vehicleCount={vehicles?.length ?? 0}
+          vehicleCount={vehiclesFailed ? null : (vehicles?.length ?? 0)}
           policyCount={
-            (policyPayload?.policies ?? []).filter(
-              (p) => getPolicyStatus(p).state === "active",
-            ).length
+            policiesFailed
+              ? null
+              : (policyPayload?.policies ?? []).filter(
+                  (p) => getPolicyStatus(p).state === "active",
+                ).length
           }
           expiringSoonCount={
-            (policyPayload?.policies ?? []).filter((p) => {
-              const status = getPolicyStatus(p);
-              return status.state === "active" && status.isExpiringSoon;
-            }).length
+            policiesFailed
+              ? null
+              : (policyPayload?.policies ?? []).filter((p) => {
+                  const status = getPolicyStatus(p);
+                  return status.state === "active" && status.isExpiringSoon;
+                }).length
           }
         />
       </TabsContent>
@@ -123,17 +135,25 @@ export default function DashboardTabs({
             <h2 className="text-xl font-semibold text-[#1e3a5f]">
               My Vehicles
             </h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {vehicles?.length ?? 0} vehicle
-              {(vehicles?.length ?? 0) !== 1 ? "s" : ""} registered
-            </p>
+            {!vehiclesFailed && (
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {vehicles?.length ?? 0} vehicle
+                {(vehicles?.length ?? 0) !== 1 ? "s" : ""} registered
+              </p>
+            )}
           </div>
           <Button asChild className="text-white">
             <Link href="/dashboard/add-vehicle">+ Add Vehicle</Link>
           </Button>
         </div>
 
-        {!Array.isArray(vehicles) || vehicles.length === 0 ? (
+        {vehiclesFailed ? (
+          <LoadFailed
+            icon={<Car className="w-10 h-10 text-primary mb-4 shrink-0" />}
+            title="We couldn't load your vehicles"
+            description={NOT_RESPONDING}
+          />
+        ) : !Array.isArray(vehicles) || vehicles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Car className="w-10 h-10 text-primary mb-4 shrink-0" />
             <p className="font-medium text-[#1e3a5f] mb-1">No vehicles yet</p>
@@ -160,15 +180,23 @@ export default function DashboardTabs({
             <h2 className="text-xl font-semibold text-[#1e3a5f]">
               Insurance Policies
             </h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {policyPayload?.policies?.length ?? 0} polic
-              {(policyPayload?.policies?.length ?? 0) !== 1 ? "ies" : "y"}
-            </p>
+            {!policiesFailed && (
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {policyPayload?.policies?.length ?? 0} polic
+                {(policyPayload?.policies?.length ?? 0) !== 1 ? "ies" : "y"}
+              </p>
+            )}
           </div>
           <LinkExternalPolicyDialog />
         </div>
 
-        {!policyPayload?.policies?.length ? (
+        {policiesFailed ? (
+          <LoadFailed
+            icon={<FileText className="w-10 h-10 text-primary mb-4 shrink-0" />}
+            title="We couldn't load your policies"
+            description={NOT_RESPONDING}
+          />
+        ) : !policyPayload?.policies?.length ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <FileText className="w-10 h-10 text-primary mb-4 shrink-0" />
             <p className="font-medium text-[#1e3a5f] mb-1">No policies found</p>
@@ -191,7 +219,7 @@ export default function DashboardTabs({
         ) : (
           <div className="space-y-4">
             {policyPayload?.policies?.map((policy) => (
-              <PolicyCard key={policy.id} policy={policy} token={token} />
+              <PolicyCard key={policy.id} policy={policy} />
             ))}
           </div>
         )}

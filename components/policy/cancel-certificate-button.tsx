@@ -24,9 +24,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { axiosClient } from "@/utilities/axios-client";
-import { parseCookies } from "nookies";
-import { ACCESS_TOKEN } from "@/utilities/constants";
+import { axiosAuthClient, axiosClient } from "@/utilities/axios-client";
 import { OTP_VERIFY_ENDPOINT } from "@/utilities/endpoints";
 import { useOtp } from "@/hooks/useOtp";
 import { useUserStore } from "@/stores/userStore";
@@ -163,15 +161,10 @@ export function CancelCertificateButton({ policyId }: { policyId: string }) {
     if (!canSubmit) return;
     setLoading(true);
     try {
-      const token = parseCookies()[ACCESS_TOKEN];
-      await axiosClient.post(
-        "/policy/cancel-certificate",
-        { policy_id: policyId, cancel_reason: cancelReason },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-          withCredentials: false,
-        },
-      );
+      await axiosAuthClient.post("/policy/cancel-certificate", {
+        policy_id: policyId,
+        cancel_reason: cancelReason,
+      });
       toast.success("Certificate cancelled successfully.");
       setOpen(false);
       router.refresh();

@@ -7,9 +7,22 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function Select({
+  onValueChange,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+  return (
+    <SelectPrimitive.Root
+      data-slot="select"
+      // Inside a <form>, Radix keeps a hidden native <select> whose options are
+      // added a render after the select mounts. A value set before then, as when
+      // a page draft is brought back after a reload, comes back from it as an
+      // empty one. No item can have an empty value, so no one can choose it.
+      onValueChange={
+        onValueChange && ((value) => value !== "" && onValueChange(value))
+      }
+      {...props}
+    />
+  );
 }
 
 function SelectGroup({

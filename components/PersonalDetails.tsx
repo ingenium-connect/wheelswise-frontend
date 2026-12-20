@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import React, { ChangeEvent, useEffect, useState } from "react";
+import React, { ChangeEvent, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -14,6 +14,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TabsContent } from "@radix-ui/react-tabs";
 import { PersonalDetails as PersonalDetailsType } from "@/types/data";
 import { validateEmail } from "@/utilities/validation-schemas";
+import { usePageDraft } from "@/hooks/usePageDraft";
+
+type Edits = Partial<Omit<PersonalDetailsType, "ntsaRegistered">>;
 
 type Props = {
   motor_type: string | undefined;
@@ -26,38 +29,54 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
   const setCoverStep = useInsuranceStore((state) => state.setCoverStep);
   const isCoOwned = useInsuranceStore((state) => state.isCoOwned);
 
-  const [form, setForm] = useState({
+  // What the customer has typed here, kept as page drafts so that a reload (such as
+  // switching "Desktop site" on a phone) keeps it. The details already known, such
+  // as the owner found by the vehicle search, are read from the store as the page
+  // renders rather than copied in when it opens, as a reloaded page opens before
+  // the store has been read.
+  const [ownerEdits, setOwnerEdits, clearOwnerEdits] = usePageDraft<Edits>(
+    "personal-details:owner",
+    {},
+  );
+  const [proposerEdits, setProposerEdits, clearProposerEdits] =
+    usePageDraft<Edits>("personal-details:proposer", {});
+
+  const form = {
     firstName: personalDetails.user.firstName || "",
     lastName: personalDetails.user.lastName || "",
     phoneNumber: personalDetails.user.phoneNumber || "",
     email: "",
     idNumber: personalDetails.user.idNumber || "",
     kraPin: personalDetails.user.kraPin || "",
-  });
+    ...ownerEdits,
+  };
 
-  const [secondaryForm, setSecondaryForm] = useState({
+  const secondaryForm = {
     firstName: personalDetails.secondary_user?.firstName || "",
     lastName: personalDetails.secondary_user?.lastName || "",
     phoneNumber: personalDetails.secondary_user?.phoneNumber || "",
     email: personalDetails.secondary_user?.email || "",
     idNumber: personalDetails.secondary_user?.idNumber || "",
     kraPin: personalDetails.secondary_user?.kraPin || "",
-  });
+    ...proposerEdits,
+  };
 
   useEffect(() => {
     setCoverStep(5);
   }, [setCoverStep]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setOwnerEdits((edits) => ({ ...edits, [name]: value }));
   };
   const handleSecondaryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
     // setting same email on both forms for validation errros remove this later on
-    if (e.target.name === "email") {
-      setForm({ ...form, email: e.target.value });
+    if (name === "email") {
+      setOwnerEdits((edits) => ({ ...edits, email: value }));
     }
 
-    setSecondaryForm({ ...secondaryForm, [e.target.name]: e.target.value });
+    setProposerEdits((edits) => ({ ...edits, [name]: value }));
   };
 
   /**
@@ -77,6 +96,8 @@ const PersonalDetails = ({ motor_type, product_type }: Props) => {
 
     if (!checkRequiredFields())
       return toast.error("Please fill in the required details");
+    clearOwnerEdits();
+    clearProposerEdits();
     toast.success("User details saved.", { duration: 2000 });
     setTimeout(() => {
       router.push(
@@ -205,7 +226,7 @@ const PersonalDetailsForm = ({
               id="firstName"
               name="firstName"
               type="text"
-              value={!isCoOwned || isOwnerForm ? form.firstName : undefined}
+              value={form.firstName}
               onChange={handleChange}
               placeholder="e.g. John"
               readOnly={isOwnerForm}
@@ -222,7 +243,7 @@ const PersonalDetailsForm = ({
               id="lastName"
               name="lastName"
               type="text"
-              value={!isCoOwned || isOwnerForm ? form.lastName : undefined}
+              value={form.lastName}
               onChange={handleChange}
               placeholder="e.g. Doe"
               readOnly={isOwnerForm}
@@ -247,7 +268,7 @@ const PersonalDetailsForm = ({
               id="idNumber"
               name="idNumber"
               type="text"
-              value={!isCoOwned || isOwnerForm ? form.idNumber : undefined}
+              value={form.idNumber}
               onChange={handleChange}
               placeholder="e.g. 12345678"
               readOnly={isOwnerForm}
@@ -265,7 +286,7 @@ const PersonalDetailsForm = ({
               id="kraPin"
               name="kraPin"
               type="text"
-              value={!isCoOwned || isOwnerForm ? form.kraPin : undefined}
+              value={form.kraPin}
               onChange={handleChange}
               placeholder="e.g. A1234567890B"
               readOnly={isOwnerForm}
@@ -290,7 +311,7 @@ const PersonalDetailsForm = ({
               id="phoneNumber"
               name="phoneNumber"
               type="tel"
-              value={!isCoOwned || isOwnerForm ? form.phoneNumber : undefined}
+              value={form.phoneNumber}
               onChange={handleChange}
               placeholder="e.g. 0712 345 678"
               disabled={isOwnerForm && isCoOwned}

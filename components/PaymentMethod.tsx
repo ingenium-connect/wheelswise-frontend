@@ -14,7 +14,7 @@ import {
 import { Alert, AlertDescription } from "./ui/alert";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { axiosClient } from "@/utilities/axios-client";
+import { axiosAuthClient } from "@/utilities/axios-client";
 import {
   POLICY_PAYMENT_ENDPOINT,
   POLICY_PAYMENT_VERIFY_ENDPOINT,
@@ -26,9 +26,14 @@ import { useUserStore } from "@/stores/userStore";
 import { isAxiosError } from "axios";
 import Image from "next/image";
 import { apiErrorMessage } from "@/utilities/api-error";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
-type Props = {
-  token?: string | undefined;
+type PaymentRequest = {
+  payment_reference: string;
+  premium: number;
+  installment_premium?: number;
+  payment_method?: { name?: string; duration?: number };
+  user: { msisdn: string };
 };
 
 const methods = [
@@ -48,7 +53,10 @@ const methods = [
   },
 ];
 
-const PaymentMethod = ({ token }: Props) => {
+// The payment calls go through axiosAuthClient, which sends the current access
+// token and refreshes it on a 401, so a customer who takes their time confirming
+// on their phone isn't logged out mid-payment.
+const PaymentMethod = () => {
   const [selectedMethod, setSelectedMethod] = useState("mpesa");
   const isCoOwned = useInsuranceStore((state) => state.isCoOwned);
   const personalPhone = usePersonalDetailsStore((s) =>
@@ -76,13 +84,17 @@ const PaymentMethod = ({ token }: Props) => {
   const router = useRouter();
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [confirmationData, setConfirmationData] = useState<{
-    payment_reference: string;
-    premium: number;
-    installment_premium?: number;
-    payment_method?: { name?: string; duration?: number };
-    user: { msisdn: string };
-  } | null>(null);
+  // The M-Pesa request sent, kept as a page draft so that after a reload (such as
+  // switching "Desktop site" on a phone) the customer can still confirm the
+  // payment they approved, rather than be asked to pay again. It counts only for
+  // the plan and vehicle it was sent for.
+  const requestFor = `${motorSubType?.underwriter_product?.id ?? ""}:${vehicleNumber ?? ""}`;
+  const [sentRequest, setSentRequest, clearSentRequest] = usePageDraft<{
+    for: string;
+    request: PaymentRequest;
+  } | null>("payment-method:mpesa-request", null);
+  const confirmationData =
+    sentRequest?.for === requestFor ? sentRequest.request : null;
 
   const amount = useMemo(() => {
     return (
@@ -142,10 +154,8 @@ const PaymentMethod = ({ token }: Props) => {
       } else {
         payload.tpo_price_list_id = motorSubType?.tpo_price_list?.id;
       }
-      const res = await axiosClient.post(POLICY_PAYMENT_ENDPOINT, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setConfirmationData(res.data);
+      const res = await axiosAuthClient.post(POLICY_PAYMENT_ENDPOINT, payload);
+      setSentRequest({ for: requestFor, request: res.data });
       toast.success("STK push sent. Check your phone to confirm payment.");
     } catch (err) {
       if (isAxiosError(err)) {
@@ -163,15 +173,12 @@ const PaymentMethod = ({ token }: Props) => {
     setError("");
     setIsLoading(true);
     try {
-      await axiosClient.post(
-        POLICY_PAYMENT_VERIFY_ENDPOINT,
-        {
-          msisdn: confirmationData.user.msisdn,
-          payment_reference: confirmationData.payment_reference,
-          amount: chargedAmount,
-        },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      await axiosAuthClient.post(POLICY_PAYMENT_VERIFY_ENDPOINT, {
+        msisdn: confirmationData.user.msisdn,
+        payment_reference: confirmationData.payment_reference,
+        amount: chargedAmount,
+      });
+      clearSentRequest();
       toast.success("Payment confirmed!");
       router.push("/dashboard");
     } catch (err) {

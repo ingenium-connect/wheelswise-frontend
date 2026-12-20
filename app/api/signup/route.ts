@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { USER_REGISTRATION_ENDPOINT } from "@/utilities/endpoints";
 import { postHandler } from "@/utilities/api";
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "@/utilities/constants";
+import {
+  accessTokenCookie,
+  refreshTokenCookie,
+} from "@/utilities/auth-cookies";
 
 export async function POST(req: Request) {
   try {
@@ -27,26 +30,10 @@ export async function POST(req: Request) {
     });
 
     // ACCESS_TOKEN: non-httpOnly so client JS can read it for Authorization headers
-    response.cookies.set({
-      name: ACCESS_TOKEN,
-      value: token,
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 15 * 60,
-    });
+    response.cookies.set(accessTokenCookie(token));
 
     // REFRESH_TOKEN: httpOnly for security
-    response.cookies.set({
-      name: REFRESH_TOKEN,
-      value: refreshToken ?? "",
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    if (refreshToken) response.cookies.set(refreshTokenCookie(refreshToken));
 
     return response;
   } catch (error: unknown) {

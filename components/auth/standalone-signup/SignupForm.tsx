@@ -31,6 +31,15 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import VehicleSearch from "@/components/vehicle/vehicleSearch";
+import {
+  clearPageDrafts,
+  useFormDraft,
+  usePageDraft,
+} from "@/hooks/usePageDraft";
+
+// Page drafts, so that a reload (such as switching "Desktop site" on a phone)
+// keeps the vehicle found and what was typed. The passwords are never kept.
+const DRAFTS = "account-signup:";
 
 // Password strength checker
 const getPasswordStrength = (
@@ -86,16 +95,21 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [signupError, setSignupError] = useState("");
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = usePageDraft(
+    `${DRAFTS}agreed-to-terms`,
+    false,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [_password, setPassword] = useState("");
-  const [searchDetails, setSearchDetails] = useState<vehicleSearchResponseType>(
-    {
+  const [searchDetails, setSearchDetails] =
+    usePageDraft<vehicleSearchResponseType>(`${DRAFTS}vehicle`, {
       vehicleFound: false,
-    },
+    });
+  const [showVehiclePreview, setShowVehiclePreview] = usePageDraft(
+    `${DRAFTS}show-vehicle-preview`,
+    false,
   );
-  const [showVehiclePreview, setShowVehiclePreview] = useState(false);
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -106,6 +120,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
       confirmPassword: "",
     },
   });
+  useFormDraft(`${DRAFTS}contact`, form, ["msisdn", "email"]);
 
   const {
     register,
@@ -253,6 +268,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
           sessionStorage.setItem("__standalone_signup__", "true");
         }
 
+        clearPageDrafts(DRAFTS);
         toast.success("Account created successfully!");
         router.push(
           `/otp-verify?product_type=COMPREHENSIVE&motor_type=PRIVATE&from=signup`,
@@ -272,6 +288,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
     <>
       {!searchDetails.vehicleFound ? (
         <VehicleSearch
+          draftKey={`${DRAFTS}vehicle-search`}
           onSearchSuccess={(res) => {
             setSearchDetails(res);
             setShowVehiclePreview(true);

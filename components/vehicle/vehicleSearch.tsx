@@ -16,19 +16,31 @@ import {
 } from "../ui/select";
 import { vehicleSearchResponseType } from "@/types/data";
 import { MAX_VEHICLE_VALUE } from "@/utilities/validation-schemas";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
 export default function VehicleSearch({
   onSearchSuccess,
+  draftKey = "vehicle-search",
 }: {
   onSearchSuccess: (searchRes: vehicleSearchResponseType) => void;
+  /** Where the page drafts of what's entered are kept, so a reload keeps them. */
+  draftKey?: string;
 }) {
-  const [vehicleRegNumber, setVehicleRegNumber] = useState("");
+  const [vehicleRegNumber, setVehicleRegNumber] = usePageDraft(
+    `${draftKey}:registration`,
+    "",
+  );
   const [loadingSearch, setLoadingSearch] = useState(false);
-  const [motorType, setMotorType] = useState<string | undefined>(undefined);
-  const [vehicleValue, setVehicleValue] = useState<number | undefined>(0);
+  // Empty, or 0, while none has been entered.
+  const [motorType, setMotorType] = usePageDraft(`${draftKey}:motor-type`, "");
+  const [vehicleValue, setVehicleValue] = usePageDraft(
+    `${draftKey}:vehicle-value`,
+    0,
+  );
   const [loadingCategories, setLoadingCategories] = useState(false);
-  const [purposeCategory, setPurposeCategory] = useState<number | undefined>(
-    undefined,
+  const [purposeCategory, setPurposeCategory] = usePageDraft(
+    `${draftKey}:purpose-category`,
+    0,
   );
   const [purposeCategories, setPurposeCategories] = useState<
     { code: number; name: string }[]
@@ -78,12 +90,12 @@ export default function VehicleSearch({
       // invoke callbck function
       onSearchSuccess({
         vehicleFound: true,
-        motorType: motorType,
+        motorType: motorType || undefined,
         personalDetails: owner,
         vehicleDetails: vehicle,
         regNo: regNo,
         vehicleValue: vehicleValue,
-        purposeCategory: purposeCategory,
+        purposeCategory: purposeCategory || undefined,
       });
     } catch (_err: unknown) {
       toast.error("An error occurred please try again later");
@@ -129,7 +141,7 @@ export default function VehicleSearch({
             Vehicle purpose<span className="text-red-500">*</span>
           </FieldLabel>
           <Select
-            value={purposeCategory?.toString()}
+            value={purposeCategory ? String(purposeCategory) : ""}
             onValueChange={(v) => setPurposeCategory(Number(v))}
             required
           >
@@ -163,6 +175,7 @@ export default function VehicleSearch({
             type="number"
             min={0}
             max={MAX_VEHICLE_VALUE}
+            value={vehicleValue || ""}
             onChange={(e) => setVehicleValue(Number(e.target.value))}
             placeholder="1000000"
             required

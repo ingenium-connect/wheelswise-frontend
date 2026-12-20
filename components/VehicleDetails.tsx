@@ -24,6 +24,7 @@ import { useUserStore } from "@/stores/userStore";
 import { ACCESS_TOKEN } from "@/utilities/constants";
 import { getVehicleValueLimitError } from "@/utilities/validation-schemas";
 import { AxiosError } from "axios";
+import { clearPageDrafts, usePageDraft } from "@/hooks/usePageDraft";
 
 type Props = {
   motor_type: string | undefined;
@@ -33,6 +34,19 @@ type Props = {
 
 type SearchStatus = "idle" | "success" | "error";
 const MOTOR_TYPE_REDIRECT_DELAY_SECONDS = 5;
+
+const EMPTY_VEHICLE_FORM = {
+  engineCapacity: "",
+  engineNumber: "",
+  vehicleNumber: "",
+  chassisNumber: "",
+  make: "",
+  model: "",
+  year: "",
+  bodyType: "",
+  vehiclePurpose: "",
+  vehiclePurposeCategory: "",
+};
 
 const VehicleDetails = ({
   motor_type,
@@ -57,7 +71,14 @@ const VehicleDetails = ({
     usePersonalDetailsStore();
   const resetVehicleStore = useVehicleStore((s) => s.reset);
   const profile = useUserStore((s) => s.profile);
-  const [seatingCapacity, setSeatingCapacity] = useState("");
+
+  // The search and what it found are page drafts, so a reload of this page (such
+  // as switching "Desktop site" on a phone) keeps the vehicle on screen.
+  const draftScope = `${isAddVehicleOnly ? "add-vehicle" : "vehicle-details"}:${product_type ?? ""}:${motor_type ?? ""}`;
+  const [seatingCapacity, setSeatingCapacity] = usePageDraft(
+    `${draftScope}:seats`,
+    "",
+  );
   const [motorTypeMismatch, setMotorTypeMismatch] = useState<string | null>(
     null,
   );
@@ -94,26 +115,29 @@ const VehicleDetails = ({
     { code: number; name: string }[]
   >([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
-  const [vehicleRegNumber, setVehicleRegNumber] = useState("");
+  const [vehicleRegNumber, setVehicleRegNumber] = usePageDraft(
+    `${draftScope}:registration`,
+    "",
+  );
   const [loadingSearch, setLoadingSearch] = useState(false);
-  const [searchStatus, setSearchStatus] = useState<SearchStatus>("idle");
-  const [searchMessage, setSearchMessage] = useState("");
+  const [searchStatus, setSearchStatus] = usePageDraft<SearchStatus>(
+    `${draftScope}:search-status`,
+    "idle",
+  );
+  const [searchMessage, setSearchMessage] = usePageDraft(
+    `${draftScope}:search-message`,
+    "",
+  );
 
   const currentYear = new Date().getFullYear();
 
-  const [form, setForm] = useState({
-    vehicleValue: vehicleValue,
-    engineCapacity: "",
-    engineNumber: "",
-    vehicleNumber: "",
-    chassisNumber: "",
-    make: "",
-    model: "",
-    year: "",
-    bodyType: "",
-    vehiclePurpose: "",
-    vehiclePurposeCategory: "",
-  });
+  // The vehicle value is not entered here: it is read from the store when needed,
+  // not copied in when the page opens, as a reloaded page opens before the store
+  // has been read.
+  const [form, setForm] = usePageDraft(
+    `${draftScope}:vehicle`,
+    EMPTY_VEHICLE_FORM,
+  );
 
   useEffect(() => {
     axiosClient
@@ -193,14 +217,14 @@ const VehicleDetails = ({
   const plansPage = `/motor-subtype?product_type=${product_type}&motor_type=${motor_type}`;
   const vehicleValueError = isThirdParty
     ? ""
-    : getVehicleValueLimitError(form.vehicleValue);
+    : getVehicleValueLimitError(vehicleValue);
 
   const isCommercial = motorType?.name === "COMMERCIAL";
   const isThirdPartyCommercial = isThirdParty && isCommercial;
 
   const validDetails = () => {
     return (
-      (isThirdParty || form.vehicleValue > 0) &&
+      (isThirdParty || vehicleValue > 0) &&
       !vehicleValueError &&
       form.engineNumber &&
       form.vehicleNumber &&
@@ -401,7 +425,7 @@ const VehicleDetails = ({
     }
 
     // Save to store
-    setVehicleDetails({ ...form });
+    setVehicleDetails({ ...form, vehicleValue });
     if (seatingCapacity) {
       storeSetSeatingCapacity(seatingCapacity);
     }
@@ -418,7 +442,7 @@ const VehicleDetails = ({
           : null,
         engine_number: form.engineNumber?.trim() || undefined,
         body_type: form.bodyType.trim(),
-        vehicle_value: form.vehicleValue || null,
+        vehicle_value: vehicleValue || null,
         seating_capacity: seatingCapacity ? Number(seatingCapacity) : null,
         tonnage: tonnage || null,
         vehicle_type: motor_type || "PRIVATE",
@@ -435,6 +459,7 @@ const VehicleDetails = ({
       try {
         await axiosAuthClient.post("vehicle/new", payload);
         sessionStorage.removeItem("dashboard-vehicle-search");
+        clearPageDrafts(draftScope);
         toast.success("Vehicle saved successfully.");
         router.push("/dashboard?tab=vehicle");
         router.refresh();
@@ -459,6 +484,7 @@ const VehicleDetails = ({
         }
         toast.success("Vehicle registered successfully.");
         reset();
+        clearPageDrafts(draftScope);
         router.push(choosesPlanNext ? plansPage : "/dashboard/payment-summary");
         router.refresh();
       } catch (err) {
@@ -472,6 +498,7 @@ const VehicleDetails = ({
       setTimeout(() => {
         toast.success("Vehicle details saved.", { duration: 2000 });
         reset();
+        clearPageDrafts(draftScope);
         router.push(
           choosesPlanNext
             ? plansPage
@@ -482,24 +509,13 @@ const VehicleDetails = ({
   };
 
   const reset = () => {
-    setForm({
-      vehicleValue: vehicleValue,
-      engineCapacity: "",
-      engineNumber: "",
-      vehicleNumber: "",
-      chassisNumber: "",
-      make: "",
-      model: "",
-      year: "",
-      bodyType: "",
-      vehiclePurpose: "",
-      vehiclePurposeCategory: "",
-    });
+    setForm(EMPTY_VEHICLE_FORM);
     setPurposeCategories([]);
   };
 
   const cancelAction = () => {
     reset();
+    clearPageDrafts(draftScope);
     router.back();
   };
 

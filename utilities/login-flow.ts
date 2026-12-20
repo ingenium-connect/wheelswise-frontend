@@ -1,15 +1,6 @@
-import { setCookie } from "nookies";
-
 import type { KycVerificationStatus } from "@/types/data";
 
-import {
-  ACCESS_TOKEN,
-  EMAIL,
-  KYC_STATUS,
-  NAME,
-  REFRESH_TOKEN,
-  USER_ID,
-} from "./constants";
+import { startSession } from "@/app/actions/session";
 
 export const LOGIN_NATIONAL_ID_STORAGE_KEY = "__login_national_id__";
 const PENDING_LOGIN_STORAGE_KEY = "__pending_login_session__";
@@ -97,27 +88,22 @@ export function readPendingLoginSession(): PendingLoginSession | null {
   }
 }
 
-export function finalizePendingLogin() {
+/**
+ * Signs the customer in after their one-time code is verified. The server writes
+ * the cookies (see startSession), so the refresh token's cookie is httpOnly.
+ */
+export async function finalizePendingLogin() {
   const session = readPendingLoginSession();
   if (!session) return false;
 
-  const userData = {
-    [ACCESS_TOKEN]: session.accessToken,
-    [REFRESH_TOKEN]: session.refreshToken,
-    [USER_ID]: session.userId,
-    [EMAIL]: session.email,
-    [NAME]: session.name,
-    [KYC_STATUS]: session.kycStatus,
-  };
-
-  Object.entries(userData).forEach(([key, value]) =>
-    setCookie(null, key, value, {
-      maxAge: key === REFRESH_TOKEN ? 30 * 24 * 60 * 60 : 60 * 60,
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-    }),
-  );
+  await startSession({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    userId: session.userId,
+    email: session.email,
+    name: session.name,
+    kycStatus: session.kycStatus,
+  });
 
   window.dispatchEvent(new Event("auth:changed"));
   clearLoginFlowState();

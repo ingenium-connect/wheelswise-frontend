@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOtp } from "@/hooks/useOtp";
+import { usePageDraft } from "@/hooks/usePageDraft";
 import { cn } from "@/lib/utils";
 import { useInsuranceStore } from "@/stores/insuranceStore";
 import { useUserStore } from "@/stores/userStore";
@@ -160,8 +161,16 @@ const SelectMotorType = ({ data, productType }: Props) => {
 
   const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
-  const [category, setCategory] = useState<string | undefined>(undefined);
-  const [tonnageInput, setTonnageInput] = useState("");
+  // Page drafts, so that a reload (such as switching "Desktop site" on a phone)
+  // keeps them. An empty category is none chosen yet.
+  const [category, setCategory] = usePageDraft(
+    "motor-type:commercial-category",
+    "",
+  );
+  const [tonnageInput, setTonnageInput] = usePageDraft(
+    "motor-type:commercial-tonnage",
+    "",
+  );
   const [tonnageTouched, setTonnageTouched] = useState(false);
   const [categories, setCategories] = useState<CommercialCategory[] | null>(
     null,
