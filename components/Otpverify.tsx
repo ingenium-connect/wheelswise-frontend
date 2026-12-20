@@ -11,8 +11,12 @@ import {
 } from "@/components/ui/input-otp";
 import { usePersonalDetailsStore } from "@/stores/personalDetailsStore";
 import { axiosClient } from "@/utilities/axios-client";
-import { OTP_VERIFY_ENDPOINT } from "@/utilities/endpoints";
-import axios from "axios";
+import {
+  LOGIN_RESEND_ENDPOINT,
+  LOGIN_VERIFY_ENDPOINT,
+  OTP_VERIFY_ENDPOINT,
+} from "@/utilities/endpoints";
+import axios, { isAxiosError } from "axios";
 import { useOtp } from "@/hooks/useOtp";
 import { toast } from "sonner";
 import { OTP_RESEND_WINDOW_MS } from "@/utilities/constants";
@@ -22,6 +26,9 @@ import {
   clearLoginFlowState,
   finalizePendingLogin,
   getLoginNationalId,
+  readPendingSignIn,
+  stagePendingSignIn,
+  startSessionFrom,
 } from "@/utilities/login-flow";
 
 const PENDING_VEHICLE_KEY = "__pending_vehicle_payload__";
@@ -90,7 +97,43 @@ const OtpVerify: React.FC = () => {
     return () => clearInterval(interval);
   }, [timer]);
 
+  // A sign-in waiting for its code: its code comes again from the sign-in, not
+  // from the plain one-time code endpoint, so it stays tied to the password.
+  const resendSignInCode = async () => {
+    const pending = readPendingSignIn();
+    if (!pending) return false;
+
+    setAllowResend(false);
+    try {
+      const res = await axiosClient.post(LOGIN_RESEND_ENDPOINT, {
+        login_id: pending.loginId,
+      });
+      stagePendingSignIn({
+        ...pending,
+        loginId: res.data?.login_id ?? pending.loginId,
+        phoneEnding: res.data?.phone_ending ?? pending.phoneEnding,
+      });
+      toast.success("We've sent you a new code.");
+      setTimer(Math.ceil(OTP_RESEND_WINDOW_MS / 1000));
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 429) {
+        toast.error("Too many codes sent. Wait a few minutes and try again.");
+        setAllowResend(true);
+      } else {
+        clearLoginFlowState();
+        toast.error("Your sign-in has expired. Please log in again.");
+        router.push("/login");
+      }
+    }
+    return true;
+  };
+
   const resendOtp = () => {
+    if (isLoginFlow && readPendingSignIn()) {
+      void resendSignInCode();
+      return;
+    }
+
     let identifier: string | null = null;
     let identifierType: "national_id" | "user_id" = "national_id";
 
@@ -166,6 +209,42 @@ const OtpVerify: React.FC = () => {
 
     setLoading(true);
     setError("");
+
+    // A sign-in waiting for its code finishes with it, and gets the session.
+    const pendingSignIn = isLoginFlow ? readPendingSignIn() : null;
+    if (pendingSignIn) {
+      try {
+        const res = await axiosClient.post(LOGIN_VERIFY_ENDPOINT, {
+          login_id: pendingSignIn.loginId,
+          otp: otpValue,
+        });
+        if (await startSessionFrom(res.data, pendingSignIn.nationalId)) {
+          toast.success("Successfully logged in!");
+          router.push("/dashboard");
+          router.refresh();
+        } else {
+          clearLoginFlowState();
+          toast.error("We couldn't sign you in. Please log in again.");
+          router.push("/login");
+        }
+      } catch (err) {
+        retryOtp();
+        if (isAxiosError(err) && err.response?.status === 400) {
+          setError(
+            "That code is wrong or has expired. Check it, or tap Resend for a new one.",
+          );
+        } else if (isAxiosError(err) && err.response?.status === 403) {
+          setError(
+            "Your account has been deactivated. Please contact support.",
+          );
+        } else {
+          setError("Network error. Please try again.");
+        }
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       let payload: {

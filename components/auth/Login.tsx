@@ -38,6 +38,7 @@ import {
   clearLoginFlowState,
   createPendingLoginSession,
   stagePendingLogin,
+  stagePendingSignIn,
   storeLoginNationalId,
 } from "@/utilities/login-flow";
 
@@ -99,7 +100,16 @@ const Login: React.FC = () => {
         user_type: "CUSTOMER",
       };
       const response = await loginSubmitHandler({ ...payload });
-      if (response?.id) {
+      if (response?.otp_required && response?.login_id) {
+        // The password was right; the backend has texted a code to finish
+        // signing in with, and gives the session only for it.
+        stagePendingSignIn({
+          nationalId: values.national_identifier,
+          loginId: response.login_id,
+          phoneEnding: response.phone_ending ?? "",
+        });
+        router.push("/otp-verify?from=login");
+      } else if (response?.id) {
         const isActive = response?.is_active === true;
 
         if (!isActive) {
