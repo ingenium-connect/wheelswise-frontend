@@ -104,10 +104,13 @@ type FormValues = z.infer<typeof formSchema>;
 
 interface LinkExternalPolicyDialogProps {
   trigger?: React.ReactNode;
+  /** The car the dialog opens with chosen, such as one the calendar asks about. */
+  defaultRegistrationNumber?: string;
 }
 
 export default function LinkExternalPolicyDialog({
   trigger,
+  defaultRegistrationNumber,
 }: LinkExternalPolicyDialogProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -116,7 +119,7 @@ export default function LinkExternalPolicyDialog({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      vehicle_registration_number: "",
+      vehicle_registration_number: defaultRegistrationNumber ?? "",
       policy_number: "",
       certificate_number: "",
       start_date: (() => {

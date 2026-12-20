@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { format } from "date-fns";
+import { addMonths, addDays, format, parseISO } from "date-fns";
 import {
   AlertTriangle,
   CalendarIcon,
+  Camera,
   Info,
   Loader2,
   Plus,
@@ -43,7 +44,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { axiosAuthClient } from "@/utilities/axios-client";
-import { vehicleServiceRecordsEndpoint } from "@/utilities/endpoints";
+import {
+  FILE_UPLOAD_ENDPOINT,
+  vehicleServiceRecordsEndpoint,
+} from "@/utilities/endpoints";
 import {
   COMMON_PARTS,
   SERVICE_RECORD_LIMITS as LIMITS,
@@ -54,34 +58,82 @@ import {
 } from "@/utilities/service-records";
 import type { CreateServiceRecordPayload, ServiceRecord } from "@/types/data";
 
-const schema = z.object({
-  service_date: z.date({ message: "Pick the day the vehicle was serviced." }),
-  odometer_km: z
-    .string()
-    .min(1, "Enter the odometer reading.")
-    .refine(
-      (value) => Number(value) >= 1 && Number(value) <= LIMITS.odometerKm,
-      "Enter the reading in kilometres, as shown on the dashboard.",
-    ),
-  parts_replaced: z
-    .array(z.string())
-    .min(1, "Add at least one part that was replaced.")
-    .max(LIMITS.parts, `A service can list at most ${LIMITS.parts} parts.`),
-  garage: z
-    .string()
-    .trim()
-    .max(
-      LIMITS.garageLength,
-      `Keep the garage name to ${LIMITS.garageLength} characters.`,
-    ),
-  notes: z
-    .string()
-    .trim()
-    .max(
-      LIMITS.notesLength,
-      `Keep the notes to ${LIMITS.notesLength} characters.`,
-    ),
-});
+const schema = z
+  .object({
+    service_date: z.date({ message: "Pick the day the vehicle was serviced." }),
+    odometer_km: z
+      .string()
+      .min(1, "Enter the odometer reading.")
+      .refine(
+        (value) => Number(value) >= 1 && Number(value) <= LIMITS.odometerKm,
+        "Enter the reading in kilometres, as shown on the dashboard.",
+      ),
+    parts_replaced: z
+      .array(z.string())
+      .min(1, "Add at least one part that was replaced.")
+      .max(LIMITS.parts, `A service can list at most ${LIMITS.parts} parts.`),
+    garage: z
+      .string()
+      .trim()
+      .max(
+        LIMITS.garageLength,
+        `Keep the garage name to ${LIMITS.garageLength} characters.`,
+      ),
+    notes: z
+      .string()
+      .trim()
+      .max(
+        LIMITS.notesLength,
+        `Keep the notes to ${LIMITS.notesLength} characters.`,
+      ),
+    // The photo of the service tag the garage left, which stands behind the record.
+    service_tag_url: z
+      .string()
+      .min(1, "Add a photo of the service tag the garage left."),
+    // When the garage says the next service is due, from its sticker. Both optional.
+    next_service_date: z.string(),
+    next_service_km: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.next_service_date && values.service_date) {
+      const service = format(values.service_date, "yyyy-MM-dd");
+      const latest = format(
+        addMonths(values.service_date, LIMITS.nextServiceMonths),
+        "yyyy-MM-dd",
+      );
+      if (values.next_service_date <= service) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["next_service_date"],
+          message: "The next service has to be after this one.",
+        });
+      } else if (values.next_service_date > latest) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["next_service_date"],
+          message: `Pick a day within ${LIMITS.nextServiceMonths} months of this service.`,
+        });
+      }
+    }
+
+    const nextKm = Number(values.next_service_km);
+    const odometer = Number(values.odometer_km);
+    if (values.next_service_km && odometer > 0) {
+      if (nextKm <= odometer) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["next_service_km"],
+          message: "The next service reading has to be more than this one's.",
+        });
+      } else if (nextKm > odometer + LIMITS.nextServiceKm) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["next_service_km"],
+          message: `That's over ${formatKm(LIMITS.nextServiceKm)} on from this service. Check the reading.`,
+        });
+      }
+    }
+  });
 
 type FormValues = z.infer<typeof schema>;
 
@@ -91,6 +143,9 @@ const emptyForm: Partial<FormValues> = {
   parts_replaced: [],
   garage: "",
   notes: "",
+  service_tag_url: "",
+  next_service_date: "",
+  next_service_km: "",
 };
 
 type Props = {
@@ -133,6 +188,8 @@ export function AddServiceRecordDialog({
   });
 
   const parts = form.watch("parts_replaced");
+  const serviceDate = form.watch("service_date");
+  const odometer = Number(form.watch("odometer_km")) || 0;
   const suggestions = COMMON_PARTS.filter(
     (name) => !parts.some((p) => p.toLowerCase() === name.toLowerCase()),
   );
@@ -205,6 +262,11 @@ export function AddServiceRecordDialog({
       parts_replaced: review.parts_replaced,
       garage: review.garage || undefined,
       notes: review.notes || undefined,
+      service_tag_url: review.service_tag_url,
+      next_service_date: review.next_service_date || undefined,
+      next_service_km: review.next_service_km
+        ? Number(review.next_service_km)
+        : undefined,
     };
 
     try {
@@ -262,7 +324,10 @@ export function AddServiceRecordDialog({
             </DialogHeader>
 
             <Form {...form}>
+              {/* The schema checks every field and words its own messages, so the
+                  browser's date limits only bound the picker, not the submit. */}
               <form
+                noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleReview();
@@ -463,6 +528,108 @@ export function AddServiceRecordDialog({
 
                 <FormField
                   control={form.control}
+                  name="service_tag_url"
+                  render={({ field, fieldState }) => (
+                    <FormItem>
+                      <FormLabel>Photo of the service tag</FormLabel>
+                      <ServiceTagUpload
+                        vehicleId={vehicleId}
+                        value={field.value}
+                        onChange={field.onChange}
+                        invalid={!!fieldState.error}
+                      />
+                      <FormDescription>
+                        The sticker or card the garage left, showing this
+                        service. It backs up the record.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-[#1e3a5f]">
+                    Next service{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional)
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
+                    <FormField
+                      control={form.control}
+                      name="next_service_date"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-normal text-muted-foreground">
+                            Due by
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="date"
+                              min={
+                                serviceDate
+                                  ? format(
+                                      addDays(serviceDate, 1),
+                                      "yyyy-MM-dd",
+                                    )
+                                  : undefined
+                              }
+                              max={
+                                serviceDate
+                                  ? format(
+                                      addMonths(
+                                        serviceDate,
+                                        LIMITS.nextServiceMonths,
+                                      ),
+                                      "yyyy-MM-dd",
+                                    )
+                                  : undefined
+                              }
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="next_service_km"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-normal text-muted-foreground">
+                            Or at (km)
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              inputMode="numeric"
+                              autoComplete="off"
+                              placeholder={
+                                odometer > 0
+                                  ? `e.g. ${odometer + 5000}`
+                                  : "e.g. 89500"
+                              }
+                              onChange={(e) =>
+                                field.onChange(
+                                  e.target.value.replace(/\D/g, "").slice(0, 8),
+                                )
+                              }
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    From the sticker the garage left. Leave it blank and
+                    we&apos;ll assume 6 months or 5,000 km.
+                  </p>
+                </div>
+
+                <FormField
+                  control={form.control}
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
@@ -563,6 +730,24 @@ export function AddServiceRecordDialog({
               {review.garage && (
                 <ReviewRow label="Garage">{review.garage}</ReviewRow>
               )}
+              <ReviewRow label="Service tag">
+                <a
+                  href={review.service_tag_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={review.service_tag_url}
+                    alt="The service tag photo"
+                    className="h-16 w-24 rounded-md border border-[#d7e8ee] object-cover"
+                  />
+                </a>
+              </ReviewRow>
+              <ReviewRow label="Next service">
+                {nextServiceSummary(review)}
+              </ReviewRow>
               {review.notes && (
                 <ReviewRow label="Notes">
                   <span className="whitespace-pre-line">{review.notes}</span>
@@ -607,6 +792,124 @@ function ReviewRow({
       <dd className="min-w-0 break-words font-medium text-[#1e3a5f]">
         {children}
       </dd>
+    </div>
+  );
+}
+
+/** The next service as the review shows it, or what is assumed without one. */
+function nextServiceSummary(values: FormValues) {
+  const day = values.next_service_date
+    ? format(parseISO(values.next_service_date), "EEEE, d MMMM yyyy")
+    : "";
+  const km = values.next_service_km
+    ? formatKm(Number(values.next_service_km))
+    : "";
+
+  if (day && km) return `By ${day}, or at ${km}`;
+  if (day) return `By ${day}`;
+  if (km) return `At ${km}`;
+  return "6 months or 5,000 km after this service (estimated)";
+}
+
+// A phone photo is a few megabytes; anything past this is not a photo of a tag.
+const MAX_TAG_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Takes or picks a photo of the service tag and uploads it at once, so the record
+ * carries its link. Shows the photo once uploaded, with a way to replace it.
+ */
+function ServiceTagUpload({
+  vehicleId,
+  value,
+  onChange,
+  invalid,
+}: {
+  vehicleId: string;
+  value: string;
+  onChange: (url: string) => void;
+  invalid: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Pick a photo of the service tag.");
+      return;
+    }
+    if (file.size > MAX_TAG_PHOTO_BYTES) {
+      toast.error("That photo is too large. Pick one under 10 MB.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file_name", `${vehicleId}-service-tag`);
+      formData.append("file", file);
+      const res = await axiosAuthClient.post(FILE_UPLOAD_ENDPOINT, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const url: string | undefined = res.data?.[0]?.mediaURL;
+      if (!url) throw new Error("no link came back");
+      onChange(url);
+    } catch {
+      toast.error("Could not upload the photo. Please try again.");
+    } finally {
+      setUploading(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => void upload(e.target.files?.[0])}
+      />
+      {value && (
+        <a
+          href={value}
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={value}
+            alt="The service tag photo"
+            className="h-14 w-20 rounded-md border border-[#d7e8ee] object-cover"
+          />
+        </a>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className={cn("gap-1.5", invalid && !value && "border-destructive")}
+        onClick={() => input.current?.click()}
+        disabled={uploading}
+        aria-invalid={invalid && !value}
+      >
+        {uploading ? (
+          <>
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Uploading…
+          </>
+        ) : (
+          <>
+            <Camera className="size-3.5" aria-hidden />
+            {value ? "Replace photo" : "Take or choose a photo"}
+          </>
+        )}
+      </Button>
     </div>
   );
 }
