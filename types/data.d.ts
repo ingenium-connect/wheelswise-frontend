@@ -188,6 +188,10 @@ export interface FinalUserPayload {
   source_vehicle_reg_number: string;
   user: UserPayload;
   secondary_user?: UserPayload;
+  /** Whether the customer accepted the terms, which a customer account needs. */
+  terms_accepted: boolean;
+  /** The terms they were shown: TERMS_VERSION. */
+  terms_version: string;
 }
 
 export interface PaymentMethods {
