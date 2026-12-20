@@ -211,7 +211,14 @@ export function ServiceHistory({
       </div>
 
       {status === "ready" && nextService && records.length > 0 && (
-        <NextServiceLine next={nextService} />
+        <NextServiceLine
+          next={nextService}
+          garage={
+            records[0].recorded_by_garage
+              ? records[0].garage || "The garage"
+              : undefined
+          }
+        />
       )}
 
       <div className="px-5 py-5">
@@ -309,8 +316,16 @@ export function ServiceHistory({
 /**
  * When the next service is due, under the history's heading: by a day or at a
  * reading, whichever comes first. Once the day has passed it says so, in amber.
+ * It's worked out from the latest service, which `garage` names when a garage
+ * recorded it: then the garage, not the owner, left out what was estimated.
  */
-function NextServiceLine({ next }: { next: NextService }) {
+function NextServiceLine({
+  next,
+  garage,
+}: {
+  next: NextService;
+  garage?: string;
+}) {
   const dueDay = new Date(next.due_on).toLocaleDateString("en-CA", {
     timeZone: NAIROBI,
   });
@@ -347,7 +362,9 @@ function NextServiceLine({ next }: { next: NextService }) {
         </p>
         {estimate && (
           <p className="text-xs text-muted-foreground">
-            {`${estimate} Add the garage's figures when you log the next one.`}
+            {garage
+              ? `${estimate} ${garage} didn't give ${next.date_estimated && next.km_estimated ? "them" : "it"} when they recorded the service.`
+              : `${estimate} Add the garage's figures when you log the next one.`}
           </p>
         )}
       </div>
