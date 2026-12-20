@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  CalendarClock,
+  Camera,
   History,
   Info,
   Loader2,
@@ -47,10 +49,15 @@ import {
   serviceRecordError,
   sortServiceRecords,
 } from "@/utilities/service-records";
+import { cn } from "@/lib/utils";
 import type {
+  NextService,
   ServiceHistory as ServiceHistoryResponse,
   ServiceRecord,
 } from "@/types/data";
+
+// A service day is a day in Nairobi, so it is compared there wherever the browser is.
+const NAIROBI = "Africa/Nairobi";
 
 // The services shown before "Show all", so a long history doesn't push the policy
 // details down the page.
@@ -72,6 +79,8 @@ export function ServiceHistory({
   yearOfManufacture?: number;
 }) {
   const [records, setRecords] = useState<ServiceRecord[]>([]);
+  // When the next service is due, as the backend works it out from the latest record.
+  const [nextService, setNextService] = useState<NextService | null>(null);
   const [status, setStatus] = useState<
     "loading" | "failed" | "ready" | "hidden"
   >("loading");
@@ -93,6 +102,7 @@ export function ServiceHistory({
         vehicleServiceRecordsEndpoint(vehicleId),
       );
       setRecords(res.data.service_records ?? []);
+      setNextService(res.data.next_service ?? null);
       setStatus("ready");
     } catch (err) {
       setStatus(isNotFound(err) ? "hidden" : "failed");
@@ -103,6 +113,41 @@ export function ServiceHistory({
     void load();
   }, [load]);
 
+  // Saving or voiding a record can move the next service, which the backend works
+  // out, so it is read again without redrawing the history.
+  const refreshNextService = useCallback(async () => {
+    try {
+      const res = await axiosAuthClient.get<ServiceHistoryResponse>(
+        vehicleServiceRecordsEndpoint(vehicleId),
+      );
+      setNextService(res.data.next_service ?? null);
+    } catch {
+      // Keep the one shown; the next load corrects it.
+    }
+  }, [vehicleId]);
+
+  // The car calendar links here with ?log_service=1 to log a service, so the form
+  // opens once the history is in. The parameter is then dropped, so a reload or a
+  // back button doesn't open it again.
+  const askedToLog = useRef(false);
+  useEffect(() => {
+    if (status !== "ready" || askedToLog.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("log_service") !== "1") return;
+    askedToLog.current = true;
+    params.delete("log_service");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+    document
+      .getElementById("service-history")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setAddOpen(true);
+  }, [status]);
+
   if (status === "hidden") return null;
 
   function handleSaved(record: ServiceRecord) {
@@ -112,18 +157,21 @@ export function ServiceHistory({
         ...current.filter((r) => r.id !== record.id),
       ]),
     );
+    void refreshNextService();
   }
 
   function handleVoided(id: string) {
     setRecords((current) => current.filter((r) => r.id !== id));
+    void refreshNextService();
   }
 
   const visible = showAll ? records : records.slice(0, PREVIEW_COUNT);
 
   return (
     <section
+      id="service-history"
       aria-labelledby="service-history-title"
-      className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden"
+      className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden scroll-mt-24"
     >
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#d7e8ee]">
         <History className="w-4 h-4 text-primary shrink-0" />
@@ -159,6 +207,10 @@ export function ServiceHistory({
           </div>
         )}
       </div>
+
+      {status === "ready" && nextService && records.length > 0 && (
+        <NextServiceLine next={nextService} />
+      )}
 
       <div className="px-5 py-5">
         {status === "loading" && <HistorySkeleton />}
@@ -252,6 +304,55 @@ export function ServiceHistory({
   );
 }
 
+/**
+ * When the next service is due, under the history's heading: by a day or at a
+ * reading, whichever comes first. Once the day has passed it says so, in amber.
+ */
+function NextServiceLine({ next }: { next: NextService }) {
+  const dueDay = new Date(next.due_on).toLocaleDateString("en-CA", {
+    timeZone: NAIROBI,
+  });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: NAIROBI });
+  const overdue = dueDay < today;
+
+  let estimate = "";
+  if (next.date_estimated && next.km_estimated) {
+    estimate = "Estimated as 6 months or 5,000 km after the last service.";
+  } else if (next.date_estimated) {
+    estimate = "The date is estimated as 6 months after the last service.";
+  } else if (next.km_estimated) {
+    estimate = "The reading is estimated as 5,000 km after the last service.";
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 px-5 py-3 border-b text-sm",
+        overdue
+          ? "bg-amber-50 border-amber-200 text-amber-900"
+          : "bg-[#f8fbfc] border-[#d7e8ee] text-[#1e3a5f]",
+      )}
+    >
+      <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div className="space-y-0.5">
+        <p>
+          <span className="font-semibold">
+            {overdue ? "Service overdue: " : "Next service: "}
+          </span>
+          {overdue ? "it was due by " : "by "}
+          {formatServiceDate(next.due_on)} or at {formatKm(next.due_at_km)},
+          whichever comes first.
+        </p>
+        {estimate && (
+          <p className="text-xs text-muted-foreground">
+            {`${estimate} Add the garage's figures when you log the next one.`}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ServiceRecordItem({
   record,
   onVoid,
@@ -315,6 +416,17 @@ function ServiceRecordItem({
         <p className="mt-2 text-sm leading-relaxed text-[#1e3a5f]/70 whitespace-pre-line break-words">
           {record.notes}
         </p>
+      )}
+      {record.service_tag_url && (
+        <a
+          href={record.service_tag_url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <Camera className="size-3.5" aria-hidden />
+          View service tag
+        </a>
       )}
     </li>
   );
@@ -381,10 +493,10 @@ function VoidServiceRecordDialog({
           <DialogDescription>
             {record && (
               <>
-                The {formatServiceDate(record.service_date)} service at{" "}
-                {formatKm(record.odometer_km)} will be taken out of this
-                vehicle&apos;s history. This can&apos;t be undone. If the record
-                has a mistake, add the service again with the right details.
+                {`The ${formatServiceDate(record.service_date)} service at ` +
+                  `${formatKm(record.odometer_km)} will be taken out of this ` +
+                  "vehicle's history. This can't be undone. If the record has " +
+                  "a mistake, add the service again with the right details."}
               </>
             )}
           </DialogDescription>

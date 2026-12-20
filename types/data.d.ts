@@ -188,6 +188,10 @@ export interface FinalUserPayload {
   source_vehicle_reg_number: string;
   user: UserPayload;
   secondary_user?: UserPayload;
+  /** Whether the customer accepted the terms, which a customer account needs. */
+  terms_accepted: boolean;
+  /** The terms they were shown: TERMS_VERSION. */
+  terms_version: string;
 }
 
 export interface PaymentMethods {
@@ -574,12 +578,32 @@ export type ServiceRecord = {
   parts_replaced: string[];
   garage?: string;
   notes?: string;
+  /** When the garage said the next service is due, where the owner recorded it. */
+  next_service_date?: string;
+  next_service_km?: number;
+  /** The photo of the garage's service tag, on records saved since it was asked for. */
+  service_tag_url?: string;
   date_created: string;
+};
+
+/**
+ * When a vehicle's next service is due: on a day or at a reading, whichever comes
+ * first. Each is the garage's, or the usual interval after the last service, which
+ * the estimated flags mark.
+ */
+export type NextService = {
+  /** The day, its midnight in Nairobi, as an ISO date-time. */
+  due_on: string;
+  due_at_km: number;
+  date_estimated: boolean;
+  km_estimated: boolean;
 };
 
 /** A vehicle's service records, the most recent service first. */
 export type ServiceHistory = {
   service_records: ServiceRecord[];
+  /** Left out for a vehicle with no records. */
+  next_service?: NextService;
 };
 
 export type CreateServiceRecordPayload = {
@@ -589,4 +613,9 @@ export type CreateServiceRecordPayload = {
   parts_replaced: string[];
   garage?: string;
   notes?: string;
+  /** YYYY-MM-DD, from the garage's sticker. */
+  next_service_date?: string;
+  next_service_km?: number;
+  /** A photo of the garage's service tag, uploaded first. Required. */
+  service_tag_url: string;
 };

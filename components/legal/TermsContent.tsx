@@ -3,6 +3,7 @@
 // cSpell:ignore ODPC POCAMLA uberrimae fidei reinsurers anonymised organisational unauthorised licence
 
 import { useState } from "react";
+import { LEGAL_UPDATED } from "@/utilities/legal";
 import { cn } from "@/lib/utils";
 import { Shield, AlertTriangle, Cookie } from "lucide-react";
 
@@ -51,7 +52,7 @@ function LastUpdated({ date }: { date: string }) {
 function PrivacyPolicy() {
   return (
     <div>
-      <LastUpdated date="2026-04-21" />
+      <LastUpdated date={LEGAL_UPDATED.privacyPolicy} />
 
       <Prose>
         At Med-Gen Insurance Agency (&ldquo;Med-Gen&rdquo;, &ldquo;we&rdquo;,
@@ -231,7 +232,7 @@ function PrivacyPolicy() {
 function GeneralDisclaimer() {
   return (
     <div>
-      <LastUpdated date="2026-04-21" />
+      <LastUpdated date={LEGAL_UPDATED.generalDisclaimer} />
 
       <Prose>
         Med-Gen Insurance Agency, trading as Med-Gen, is a licensed insurance
@@ -326,7 +327,7 @@ function CookiesPolicy() {
 
   return (
     <div>
-      <LastUpdated date="2026-04-18" />
+      <LastUpdated date={LEGAL_UPDATED.cookiesPolicy} />
 
       <Prose>
         This Cookies Policy explains how Med-Gen (&ldquo;Company&rdquo;) uses

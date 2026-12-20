@@ -83,6 +83,8 @@ const PaymentMethod = () => {
   const setReferralCode = useInsuranceStore((s) => s.setReferralCode);
   const router = useRouter();
   const [error, setError] = useState("");
+  // The last payment was refused because the car is insured over the start date.
+  const [insuredElsewhere, setInsuredElsewhere] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   // The M-Pesa request sent, kept as a page draft so that after a reload (such as
   // switching "Desktop site" on a phone) the customer can still confirm the
@@ -131,6 +133,7 @@ const PaymentMethod = () => {
   const handlePay = async () => {
     if (selectedMethod !== "mpesa") return;
     setError("");
+    setInsuredElsewhere(false);
     setIsLoading(true);
     try {
       const paymentMethodId = localStorage.getItem("payment_method_id");
@@ -159,6 +162,12 @@ const PaymentMethod = () => {
       toast.success("STK push sent. Check your phone to confirm payment.");
     } catch (err) {
       if (isAxiosError(err)) {
+        // The car was insured over the start date picked since the summary
+        // checked it. The summary offers the day it is free, or a reminder.
+        setInsuredElsewhere(
+          err.response?.status === 409 &&
+            err.response.data?.code === "INSURED_ELSEWHERE",
+        );
         setError(apiErrorMessage(err, "Failed to initiate payment."));
       } else {
         setError("An unexpected error occurred.");
@@ -219,6 +228,17 @@ const PaymentMethod = () => {
                   }}
                 >
                   Remove the referral code
+                </Button>
+              )}
+              {insuredElsewhere && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 block"
+                  onClick={() => router.push("/dashboard/payment-summary")}
+                >
+                  Pick another start date
                 </Button>
               )}
             </AlertDescription>

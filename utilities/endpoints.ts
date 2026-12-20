@@ -9,6 +9,8 @@ export const REFRESH_TOKEN_ENDPOINT = "/auth/refresh";
 export const PROFILE_ENDPOINT = "/users/profile";
 export const USER_POLICIES_ENDPOINT = "/users/policies";
 export const USER_VEHICLES_ENDPOINT = "/users/vehicles";
+// Everything the signed-in customer's cars need next.
+export const CAR_CALENDAR_ENDPOINT = "/car-calendar";
 export const USER_DOCUMENTS_ENDPOINT = "/users/documents";
 export const DOCUMENTS_OCR_ENDPOINT = "/documents/ocr";
 export const COMPLIANCE_DOCUMENTS_ENDPOINT = "/compliance-documents";
@@ -28,6 +30,8 @@ export const USER_REGISTRATION_ENDPOINT = "/users/register";
 export const POLICY_PAYMENT_ENDPOINT = "policy/new";
 export const POLICY_UPDATE_ENDPOINT = "policy";
 export const POLICY_PAYMENT_VERIFY_ENDPOINT = "payments/verify";
+// Asks for an SMS before a car's cover with another insurer ends.
+export const COVER_END_REMINDER_ENDPOINT = "policy/cover-end-reminder";
 
 // SUPPORT ENDPOINTS
 export const SUPPORT_REQUEST_ENDPOINT = "/support/request";
