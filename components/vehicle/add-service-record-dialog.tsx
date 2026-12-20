@@ -276,11 +276,14 @@ export function AddServiceRecordDialog({
       );
       onSaved(res.data);
       // 200 rather than 201 means the history already held this service, so the
-      // record already there came back and nothing new was saved.
+      // record already there came back and nothing new was saved. It may be one a
+      // garage recorded, which then says so.
       toast.success(
         res.status === 201
           ? "Service record saved."
-          : "That service was already in this vehicle's history.",
+          : res.data.recorded_by_garage
+            ? `${res.data.garage || "The garage"} already recorded this service. It's in this vehicle's history.`
+            : "That service was already in this vehicle's history.",
       );
       onOpenChange(false);
       reset();

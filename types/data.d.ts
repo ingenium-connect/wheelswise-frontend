@@ -566,8 +566,9 @@ export type CoverExtension = {
 };
 
 /**
- * One service of a vehicle, as its owner recorded it. A record is never edited: a
- * wrong one is voided, which takes it out of the history for good.
+ * One service of a vehicle, as its owner or a garage recorded it. A record is never
+ * edited: a wrong one the owner recorded is voided, which takes it out of the history
+ * for good. One a garage recorded is never voided.
  */
 export type ServiceRecord = {
   id: string;
@@ -577,6 +578,11 @@ export type ServiceRecord = {
   odometer_km: number;
   parts_replaced: string[];
   garage?: string;
+  /**
+   * The garage recorded this service, and the owner verified it with the code texted
+   * to them. `garage` is then the garage's name. Left out for the owner's own records.
+   */
+  recorded_by_garage?: boolean;
   notes?: string;
   /** When the garage said the next service is due, where the owner recorded it. */
   next_service_date?: string;
