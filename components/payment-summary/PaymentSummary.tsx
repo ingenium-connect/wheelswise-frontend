@@ -25,16 +25,18 @@ import { toast } from "sonner";
 import { PREMIUM_RECALCULATION_ENDPOINT } from "@/utilities/endpoints";
 import { apiErrorMessage } from "@/utilities/api-error";
 import { usePageDraft } from "@/hooks/usePageDraft";
+import { InsuredElsewhere } from "@/components/payment-summary/InsuredElsewhere";
+import {
+  coverInTheWay,
+  CoverInTheWay,
+  DoubleInsuranceResult,
+  ExistingCover,
+  formatDay,
+} from "@/utilities/insured-elsewhere";
 
 /* ── Types ── */
 
-type ConflictPolicy = {
-  cover_end_date: string;
-  insurance_certificate_no: string;
-  member_company_name: string;
-  registration_number: string;
-  chassis_number: string;
-};
+type ConflictPolicy = ExistingCover;
 
 type DoubleInsuranceStatus = "idle" | "checking" | "conflict" | "clear";
 
@@ -99,6 +101,15 @@ const PaymentSummary = () => {
   const [conflictPolicies, setConflictPolicies] = useState<ConflictPolicy[]>(
     [],
   );
+  // The cover in the way of the date picked, and the first day ours can start.
+  // Null when the backend did not say, in which case the list above is shown.
+  const [coverConflict, setCoverConflict] = useState<CoverInTheWay | null>(
+    null,
+  );
+  // Set when the customer moved the start date to the day after that cover ends,
+  // so the check can say so once it clears.
+  const [startsAfterCover, setStartsAfterCover] =
+    useState<CoverInTheWay | null>(null);
 
   const formatDate = (date: Date) => date.toISOString().split("T")[0];
   const today = new Date();
@@ -340,6 +351,7 @@ const PaymentSummary = () => {
     let active = true;
     setDoubleInsuranceStatus("checking");
     setConflictPolicies([]);
+    setCoverConflict(null);
 
     fetch("/api/double-insurance", {
       method: "POST",
@@ -351,16 +363,16 @@ const PaymentSummary = () => {
       }),
     })
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: DoubleInsuranceResult) => {
         if (!active) return;
-        const conflicts: ConflictPolicy[] =
-          data.callback_obj?.double_insurance ?? [];
-        if (data.success && conflicts.length > 0) {
-          setDoubleInsuranceStatus("conflict");
-          setConflictPolicies(conflicts);
-        } else {
+        const inTheWay = coverInTheWay(data, date);
+        if (inTheWay === null) {
           setDoubleInsuranceStatus("clear");
+          return;
         }
+        setDoubleInsuranceStatus("conflict");
+        setConflictPolicies(data.callback_obj?.double_insurance ?? []);
+        setCoverConflict(inTheWay === "unknown" ? null : inTheWay);
       })
       .catch(() => {
         if (!active) return;
@@ -385,12 +397,21 @@ const PaymentSummary = () => {
   const coverStartDate = (selectedDate: string) => {
     setDate(selectedDate);
     localStorage.setItem("policy_start_date", selectedDate);
+    setStartsAfterCover(null);
     if (selectedDate) {
       setDoubleInsuranceStatus("checking");
       setConflictPolicies([]);
+      setCoverConflict(null);
     } else {
       setDoubleInsuranceStatus("idle");
     }
+  };
+
+  // Starts the cover the day after the one in the way ends.
+  const startWhenCoverEnds = (day: string) => {
+    const cover = coverConflict;
+    coverStartDate(day);
+    setStartsAfterCover(cover);
   };
 
   const selectedPaymentMethod = paymentMethods.find(
@@ -693,12 +714,22 @@ const PaymentSummary = () => {
             <div className="flex items-center gap-2.5 mt-3 px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-xl">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <p className="text-sm font-medium text-emerald-700">
-                Coverage check complete.
+                {startsAfterCover && startsAfterCover.availableFrom === date
+                  ? `Your cover starts on ${formatDay(date)}, the day after your ${startsAfterCover.insurer} cover ends.`
+                  : "Coverage check complete."}
               </p>
             </div>
           )}
 
-          {doubleInsuranceStatus === "conflict" && (
+          {doubleInsuranceStatus === "conflict" && coverConflict && (
+            <InsuredElsewhere
+              registration={vehicleDetails.vehicleNumber?.trim() ?? ""}
+              cover={coverConflict}
+              onStartThen={startWhenCoverEnds}
+            />
+          )}
+
+          {doubleInsuranceStatus === "conflict" && !coverConflict && (
             <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />

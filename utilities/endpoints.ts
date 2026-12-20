@@ -28,6 +28,8 @@ export const USER_REGISTRATION_ENDPOINT = "/users/register";
 export const POLICY_PAYMENT_ENDPOINT = "policy/new";
 export const POLICY_UPDATE_ENDPOINT = "policy";
 export const POLICY_PAYMENT_VERIFY_ENDPOINT = "payments/verify";
+// Asks for an SMS before a car's cover with another insurer ends.
+export const COVER_END_REMINDER_ENDPOINT = "policy/cover-end-reminder";
 
 // SUPPORT ENDPOINTS
 export const SUPPORT_REQUEST_ENDPOINT = "/support/request";
