@@ -345,7 +345,7 @@ function NextServiceLine({ next }: { next: NextService }) {
         </p>
         {estimate && (
           <p className="text-xs text-muted-foreground">
-            {estimate} Add the garage&apos;s figures when you log the next one.
+            {`${estimate} Add the garage's figures when you log the next one.`}
           </p>
         )}
       </div>
@@ -493,10 +493,10 @@ function VoidServiceRecordDialog({
           <DialogDescription>
             {record && (
               <>
-                The {formatServiceDate(record.service_date)} service at{" "}
-                {formatKm(record.odometer_km)} will be taken out of this
-                vehicle&apos;s history. This can&apos;t be undone. If the record
-                has a mistake, add the service again with the right details.
+                {`The ${formatServiceDate(record.service_date)} service at ` +
+                  `${formatKm(record.odometer_km)} will be taken out of this ` +
+                  "vehicle's history. This can't be undone. If the record has " +
+                  "a mistake, add the service again with the right details."}
               </>
             )}
           </DialogDescription>
