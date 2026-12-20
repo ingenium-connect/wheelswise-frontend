@@ -1,6 +1,4 @@
 import PaymentMethod from "@/components/PaymentMethod";
-import { ACCESS_TOKEN } from "@/utilities/constants";
-import { cookies } from "next/headers";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,11 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page() {
-  const cookiesData = await cookies();
-
-  const token = cookiesData.get(ACCESS_TOKEN)?.value;
-
+export default function Page() {
   return (
     <>
       {/* Page gradient header */}
@@ -28,7 +22,7 @@ export default async function Page() {
       </div>
 
       <div className="bg-[#f0f6f9] flex-1 px-4 md:px-8 py-6">
-        <PaymentMethod token={token} />
+        <PaymentMethod />
       </div>
     </>
   );

@@ -254,7 +254,7 @@ export default async function PolicyDetailPage({
                 </span>
               )}
               {isPendingPayment && (
-                <CompletePaymentButton policyId={policy.id} token={token} />
+                <CompletePaymentButton policyId={policy.id} />
               )}
               {!isCancelled && policy.certificate_issued && (
                 <CancelCertificateButton policyId={policy.id} />

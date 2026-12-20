@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { PREMIUM_RECALCULATION_ENDPOINT } from "@/utilities/endpoints";
 import { apiErrorMessage } from "@/utilities/api-error";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
 /* ── Types ── */
 
@@ -65,20 +66,32 @@ function addDays(iso: string, days: number) {
   return d.toISOString().split("T")[0];
 }
 
+/** Today as the date input writes it, and as its `min` is set. */
+function todayIso() {
+  return new Date().toISOString().split("T")[0];
+}
+
 /* ── Component ── */
 
 const PaymentSummary = () => {
   const router = useRouter();
   // The id of the payment method chosen. The payment page reads it back from
-  // local storage as payment_method_id.
-  const [selectedPaymentMethodId, setSelectedPaymentMethodId] =
-    useState<string>("");
+  // local storage as payment_method_id. It and the start date are page drafts, so
+  // a reload (such as switching "Desktop site" on a phone) keeps them.
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = usePageDraft(
+    "payment-summary:payment-method",
+    "",
+  );
 
   const [paymentMethods, setPaymentMethods] = useState<UIMappedPaymentMethod[]>(
     [],
   );
   const [oneTimePayment, setOneTimePayment] = useState<number>(0);
-  const [date, setDate] = useState("");
+  // A date brought back after the day has passed is dropped: cover can't start
+  // in the past.
+  const [date, setDate] = usePageDraft("payment-summary:start-date", "", {
+    restoreIf: (draft) => draft >= todayIso(),
+  });
   const dateInputRef = useRef<HTMLInputElement>(null);
 
   const [doubleInsuranceStatus, setDoubleInsuranceStatus] =
@@ -175,9 +188,9 @@ const PaymentSummary = () => {
 
   useEffect(() => {
     // A method chosen on an earlier visit, perhaps for another underwriter's
-    // plan, must not be paid with on this one.
-    localStorage.removeItem("payment_method_id");
-    setSelectedPaymentMethodId("");
+    // plan, must not be paid with on this one. Arriving at the page starts with
+    // none chosen; only a reload brings one back, and only while the plan's
+    // underwriter still offers it.
     if (!underwriterId) return;
 
     let active = true;
@@ -200,7 +213,11 @@ const PaymentSummary = () => {
         const preferred =
           mappedMethods.find((method) => method.uiKey === "onetime") ??
           mappedMethods[0];
-        if (preferred) setSelectedPaymentMethodId(preferred.id);
+        setSelectedPaymentMethodId((current) =>
+          mappedMethods.some((method) => method.id === current)
+            ? current
+            : (preferred?.id ?? ""),
+        );
       })
       .catch(() => {
         if (!active) return;
@@ -210,12 +227,22 @@ const PaymentSummary = () => {
     return () => {
       active = false;
     };
-  }, [underwriterId, cover, isUnderwriterRated, methodMapper]);
+  }, [
+    underwriterId,
+    cover,
+    isUnderwriterRated,
+    methodMapper,
+    setSelectedPaymentMethodId,
+  ]);
 
-  // Keep the stored method in step with the one chosen, by default or by hand.
+  // Keep the stored method in step with the one chosen, by default or by hand,
+  // and remove it while none is.
   useEffect(() => {
-    if (!selectedPaymentMethodId) return;
-    localStorage.setItem("payment_method_id", selectedPaymentMethodId);
+    if (selectedPaymentMethodId) {
+      localStorage.setItem("payment_method_id", selectedPaymentMethodId);
+    } else {
+      localStorage.removeItem("payment_method_id");
+    }
   }, [selectedPaymentMethodId]);
 
   useEffect(() => {
@@ -308,6 +335,12 @@ const PaymentSummary = () => {
 
     if (period == null || !regNum) return;
 
+    // Also covers a date brought back after a reload, which no one picked here:
+    // the customer can't go on until the check is done.
+    let active = true;
+    setDoubleInsuranceStatus("checking");
+    setConflictPolicies([]);
+
     fetch("/api/double-insurance", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -319,6 +352,7 @@ const PaymentSummary = () => {
     })
       .then((res) => res.json())
       .then((data) => {
+        if (!active) return;
         const conflicts: ConflictPolicy[] =
           data.callback_obj?.double_insurance ?? [];
         if (data.success && conflicts.length > 0) {
@@ -329,9 +363,14 @@ const PaymentSummary = () => {
         }
       })
       .catch(() => {
+        if (!active) return;
         // On error let the user proceed — don't hard-block
         setDoubleInsuranceStatus("clear");
       });
+
+    return () => {
+      active = false;
+    };
   }, [date, period, vehicleDetails.vehicleNumber]);
 
   const productName =
@@ -370,7 +409,7 @@ const PaymentSummary = () => {
 
   const canProceed =
     !!date &&
-    selectedPaymentMethodId !== "" &&
+    selectedPaymentMethod !== undefined &&
     doubleInsuranceStatus !== "checking" &&
     doubleInsuranceStatus !== "conflict" &&
     (!isUnderwriterRated || pricingStatus === "priced");

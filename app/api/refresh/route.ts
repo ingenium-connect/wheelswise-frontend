@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "@/utilities/constants";
-import { REFRESH_TOKEN_ENDPOINT, SERVER_URL } from "@/utilities/endpoints";
+import { REFRESH_TOKEN } from "@/utilities/constants";
+import {
+  accessTokenCookie,
+  refreshTokenCookie,
+} from "@/utilities/auth-cookies";
+import { refreshSession } from "@/utilities/refresh-session";
 
+/**
+ * Refreshes the session for page scripts (axiosAuthClient). 401 means the session
+ * is over; 503 means the backend couldn't refresh it just now, and the customer
+ * stays signed in.
+ */
 export async function POST(req: NextRequest) {
   const refreshToken = req.cookies.get(REFRESH_TOKEN)?.value;
 
@@ -9,56 +18,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No refresh token" }, { status: 401 });
   }
 
-  try {
-    const backendResponse = await fetch(SERVER_URL + REFRESH_TOKEN_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
+  const result = await refreshSession(refreshToken);
 
-    if (!backendResponse.ok) {
-      return NextResponse.json(
-        { error: "Token refresh failed" },
-        { status: 401 },
-      );
-    }
-
-    const data = await backendResponse.json();
-    const newAccessToken: string = data?.idToken;
-    const newRefreshToken: string = data?.refreshToken;
-
-    if (!newAccessToken || !newRefreshToken) {
-      return NextResponse.json(
-        { error: "Invalid refresh response" },
-        { status: 401 },
-      );
-    }
-
-    const response = NextResponse.json({ idToken: newAccessToken });
-
-    // non-httpOnly so client JS can read it
-    response.cookies.set({
-      name: ACCESS_TOKEN,
-      value: newAccessToken,
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 15 * 60,
-    });
-
-    response.cookies.set({
-      name: REFRESH_TOKEN,
-      value: newRefreshToken,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
-
-    return response;
-  } catch {
-    return NextResponse.json({ error: "Refresh failed" }, { status: 500 });
+  if (result.status === "rejected") {
+    return NextResponse.json(
+      { error: "Token refresh failed" },
+      { status: 401 },
+    );
   }
+  if (result.status === "unavailable") {
+    return NextResponse.json({ error: "Refresh failed" }, { status: 503 });
+  }
+
+  const response = NextResponse.json({ idToken: result.accessToken });
+  response.cookies.set(accessTokenCookie(result.accessToken));
+  response.cookies.set(refreshTokenCookie(result.refreshToken));
+  return response;
 }

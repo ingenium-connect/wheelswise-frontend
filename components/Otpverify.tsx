@@ -209,7 +209,7 @@ const OtpVerify: React.FC = () => {
 
       if (data) {
         if (isLoginFlow) {
-          const finalized = finalizePendingLogin();
+          const finalized = await finalizePendingLogin();
 
           if (finalized) {
             toast.success("Successfully logged in!");

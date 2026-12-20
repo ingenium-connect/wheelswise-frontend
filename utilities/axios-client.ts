@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import { parseCookies } from "nookies";
 import { ACCESS_TOKEN } from "./constants";
 
@@ -61,12 +61,21 @@ function forceLogout() {
 /**
  * Pending requests waiting for a token refresh to complete
  */
-type RefreshCallback = (token: string) => void;
+type QueuedRequest = {
+  retry: (token: string) => void;
+  fail: () => void;
+};
 let isRefreshing = false;
-let pendingQueue: RefreshCallback[] = [];
+let pendingQueue: QueuedRequest[] = [];
 
 function processQueue(newToken: string) {
-  pendingQueue.forEach((cb) => cb(newToken));
+  pendingQueue.forEach(({ retry }) => retry(newToken));
+  pendingQueue = [];
+}
+
+/** Fails the requests that waited for a refresh that didn't happen. */
+function failQueue() {
+  pendingQueue.forEach(({ fail }) => fail());
   pendingQueue = [];
 }
 
@@ -90,7 +99,9 @@ axiosAuthClient.interceptors.request.use((config) => {
   return config;
 });
 
-// On 401: refresh token then retry; if refresh fails, redirect to login
+// On 401: refresh token then retry. Only a refresh token the backend refuses
+// (a 401 from /api/refresh) logs the customer out; if the backend can't refresh
+// just now, the request fails and they stay signed in.
 axiosAuthClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -104,10 +115,13 @@ axiosAuthClient.interceptors.response.use(
 
     if (isRefreshing) {
       // Queue this request until the ongoing refresh completes
-      return new Promise((resolve) => {
-        pendingQueue.push((newToken) => {
-          original.headers.Authorization = `Bearer ${newToken}`;
-          resolve(axiosAuthClient(original));
+      return new Promise((resolve, reject) => {
+        pendingQueue.push({
+          retry: (newToken) => {
+            original.headers.Authorization = `Bearer ${newToken}`;
+            resolve(axiosAuthClient(original));
+          },
+          fail: () => reject(error),
         });
       });
     }
@@ -126,9 +140,11 @@ axiosAuthClient.interceptors.response.use(
 
       original.headers.Authorization = `Bearer ${newToken}`;
       return axiosAuthClient(original);
-    } catch {
-      pendingQueue = [];
-      forceLogout();
+    } catch (refreshError) {
+      failQueue();
+      if (isAxiosError(refreshError) && refreshError.response?.status === 401) {
+        forceLogout();
+      }
       return Promise.reject(error);
     } finally {
       isRefreshing = false;

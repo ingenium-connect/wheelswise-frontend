@@ -10,10 +10,16 @@ import { toast } from "sonner";
 import { axiosClient } from "@/utilities/axios-client";
 import { RESET_PASSWORD_ENDPOINT } from "@/utilities/endpoints";
 import { Loader2 } from "lucide-react";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
 export default function ForgotPassword() {
   const router = useRouter();
-  const [nationalId, setNationalId] = useState("");
+  // A page draft, so that a reload (such as switching "Desktop site" on a phone)
+  // keeps the ID number typed.
+  const [nationalId, setNationalId] = usePageDraft(
+    "forgot-password:national-id",
+    "",
+  );
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 

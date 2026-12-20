@@ -33,6 +33,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { LoginPayload } from "@/types/data";
 import { loginFormSchema } from "@/utilities/validation-schemas";
 import { useOtp } from "@/hooks/useOtp";
+import { useFormDraft } from "@/hooks/usePageDraft";
 import {
   clearLoginFlowState,
   createPendingLoginSession,
@@ -55,6 +56,9 @@ const Login: React.FC = () => {
       password: "",
     },
   });
+  // A reload (such as switching "Desktop site" on a phone) keeps the ID number
+  // typed; the password is never kept.
+  useFormDraft("login", form, ["national_identifier"]);
 
   function extractApiError(response: Record<string, unknown>): string {
     const raw =

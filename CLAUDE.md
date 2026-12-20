@@ -46,26 +46,40 @@ All under `stores/`, all use `persist` middleware → localStorage. The localSto
 
 These keys are duplicated as string literals in `utilities/axios-client.ts` (`forceLogout`) and `components/auth/ClearClientState.tsx` for state-wipe — **if you add/rename a persisted store, update both of those lists too.**
 
+### Surviving a reload (page drafts)
+
+Mobile browsers reload the page when the customer toggles "Desktop site" (pull-to-refresh does too), so every funnel page must come back as it was:
+
+- **Never initialise `useState` (or `useForm` defaults) from a persisted store.** Zustand's `persist` reports the empty initial state to React during SSR and hydration (`api.getInitialState`), so a value copied in at mount is empty after a reload. Read store values during render, and make store-based redirects only after hydration (`useHydrated()`), never during render.
+- **Keep in-progress input in a page draft:** `usePageDraft(key, initial)` (a `useState` mirrored to sessionStorage) or `useFormDraft(key, form, fields)` for react-hook-form, both in `hooks/usePageDraft.ts`. A draft is restored only when the page itself is (re)loaded; arriving at a page in-app starts it fresh, as before. Draft keys must not depend on store values (they read empty at hydration). Never draft passwords, OTPs or card numbers. Drafts live in sessionStorage, which logout and `ClearClientState` already clear.
+
 ### Auth & token lifecycle
 
-Cookie names are centralized in `utilities/constants.ts` — never hardcode them. Two-token model:
+Cookie names are centralized in `utilities/constants.ts` — never hardcode them. Two-token model, and both cookies are only ever written through the helpers in `utilities/auth-cookies.ts`:
 
-- **`__server_token__`** (access token): `httpOnly: false` so client JS can read it for `Authorization` headers via `nookies`. Short-lived (~15 min).
-- **`__refresh_token__`**: `httpOnly: true`, ~30 days. Used only server-side / via `/api/refresh`.
+- **`__server_token__`** (access token): `httpOnly: false` so client JS can read it for `Authorization` headers via `nookies`. Lasts as long as the token (its JWT `exp`; 15 min if it isn't a JWT).
+- **`__refresh_token__`**: `httpOnly: true`, 30 days, rewritten on every refresh (so a sliding 30 days). Always written server-side; page scripts can never read it.
 
-`middleware.ts` guards routes off the access-token cookie: authenticated users hitting `/`, `/login`, `/register` are sent to `/dashboard`; unauthenticated users hitting `/dashboard/*` are redirected to `/` **and** the middleware sets a `clear_client_state=1` cookie. `components/auth/ClearClientState.tsx` (mounted in the root layout) reads that cookie on the next render, resets all Zustand stores, clears the relevant localStorage/sessionStorage keys, then deletes the cookie.
+**Sessions are refreshed in `middleware.ts`, before the page renders.** On every page request (files like `/logo.svg` are skipped), an access token that is missing or within a minute of expiring is traded for new tokens via `utilities/refresh-session.ts`, and the new cookies are set on the response (Next.js also hands them to that request's `cookies()`). Concurrent requests with the same refresh token share one refresh for 10 s (one the backend failed to answer, only while it runs). Outcomes:
+- Refreshed or valid: signed in. `/`, `/login`, `/register` redirect to `/dashboard` (keeping `?ref=`).
+- Refresh refused by the backend (400/401/403), or an expired token with no refresh token: the session is over. `/dashboard/*` redirects to `/`; **on a page load only** (`Sec-Fetch-Mode: navigate`) the cookies are cleared and `clear_client_state=1` is set. Background fetches (client navigations, prefetches; Next.js strips its router headers from middleware, so they can't be told apart) never clear cookies or wipe data, as they can race another request's refresh.
+- Backend unavailable (network, timeout, 5xx): nothing is cleared, and the next request tries the refresh again. `/dashboard` itself renders, saying it couldn't load (see below); other `/dashboard/*` pages redirect to `/login`.
 
-**401 refresh-then-retry exists on both sides** and must stay consistent:
-- Server: `apiHandler`/`postHandler` in `utilities/api.ts` call `refreshAccessToken()` (`utilities/refresh-token.ts`) on a 401, retry once, else destroy cookies and throw.
-- Client: `axiosAuthClient` interceptor in `utilities/axios-client.ts` POSTs `/api/refresh`, queues concurrent requests during a single refresh, retries, else `forceLogout()` → `/api/logout`.
+**The dashboard never logs anyone out over a backend failure.** `app/(auth)/dashboard/page.tsx` loads through `loadCustomerData()` (`utilities/customer-data.ts`), which tells a session the backend refused (401/403, then a refused refresh, or a fresh token refused too) from a backend failure (5xx, a timeout after 10 s, a network error). Only the first goes to `/api/logout`. If the profile fails otherwise, or the page has no unexpired access token (the middleware couldn't refresh), the page shows `components/dashboard/LoadFailed.tsx`, whose Try again re-renders the page through the middleware. A failed policies or vehicles call shows that in its own tab, and the Home counts show a dash rather than 0. Use `loadCustomerData()`, not `getData()`, wherever a failure must not read as "nothing there" or as a logout.
 
-**Login is staged, not immediate**: `utilities/login-flow.ts` stashes a `PendingLoginSession` in sessionStorage and only writes auth cookies in `finalizePendingLogin()` (after OTP), which also dispatches a `auth:changed` window event. KYC status rides along in the `__kyc_status__` cookie.
+`components/auth/ClearClientState.tsx` (mounted in the root layout) reads `clear_client_state` on mount (i.e. on the next full page load), resets all Zustand stores, clears the relevant localStorage/sessionStorage keys, then deletes the cookie.
+
+**401 refresh-then-retry also exists in two other places** and must stay consistent:
+- Server: `apiHandler`/`postHandler` in `utilities/api.ts` call `refreshAccessToken()` (`utilities/refresh-token.ts`) on a 401 and retry once, else throw. A Server Component render can't set cookies, so there the new token only serves that render; the middleware normally refreshes first.
+- Client: `axiosAuthClient` interceptor in `utilities/axios-client.ts` POSTs `/api/refresh`, queues concurrent requests during a single refresh, retries. Only a 401 from `/api/refresh` (refresh token refused) calls `forceLogout()` → `/api/logout`; a 503 (backend unavailable) just fails the request. Use `axiosAuthClient` for every authenticated client call; a 401 on the public `axiosClient` logs the customer out at once.
+
+**Login is staged, not immediate**: `utilities/login-flow.ts` stashes a `PendingLoginSession` in sessionStorage and only writes auth cookies in `finalizePendingLogin()` (after OTP), through the `startSession` server action (`app/actions/session.ts`) so the refresh cookie is httpOnly; it then dispatches an `auth:changed` window event. KYC status rides along in the `__kyc_status__` cookie.
 
 ### API layer: server helpers vs. client axios
 
 - **Server-side data access** uses `fetch` wrappers in `utilities/api.ts`, called from Server Components / route handlers / server actions. Note the error contract: `apiHandler`/`postHandler` **throw**, but the public `getData()` / `postData()` wrappers **swallow errors and return `{ results: [] }` / `{}`** — callers of those won't see failures, so check which you're using.
-- **Client-side requests** use the two axios instances in `utilities/axios-client.ts`: `axiosClient` (public/unauthenticated) and `axiosAuthClient` (injects token + does the refresh dance). `utilities/axios-server.ts` is a bare instance for server use.
-- **Next route handlers** under `app/api/*` exist mainly to set/clear `httpOnly` cookies the client can't (`/api/signup`, `/api/refresh`, `/api/logout`, `/api/vehicle/new`) and to proxy (`/api/pdf-proxy`, `/api/double-insurance`). **Server Actions** live in `app/actions/*` (e.g. `otp.ts`, `link-policy.ts`).
+- **Client-side requests** use the two axios instances in `utilities/axios-client.ts`: `axiosClient` (public/unauthenticated) and `axiosAuthClient` (injects the token from the cookie + does the refresh dance; don't pass a token captured at render instead). `utilities/axios-server.ts` is a bare instance for server use.
+- **Next route handlers** under `app/api/*` exist mainly to set/clear `httpOnly` cookies the client can't (`/api/signup`, `/api/refresh`, `/api/logout`, `/api/vehicle/new`) and to proxy (`/api/pdf-proxy`, `/api/double-insurance`). **Server Actions** live in `app/actions/*` (e.g. `otp.ts`, `link-policy.ts`, `session.ts`).
 
 All API endpoint paths live in `utilities/endpoints.ts` — add new ones there rather than inlining.
 

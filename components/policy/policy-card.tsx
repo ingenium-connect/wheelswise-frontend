@@ -24,7 +24,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
-import { axiosClient } from "@/utilities/axios-client";
+import { axiosAuthClient } from "@/utilities/axios-client";
 import {
   POLICY_COMPLETE_PURCHASE_ENDPOINT,
   POLICY_UPDATE_ENDPOINT,
@@ -41,10 +41,9 @@ import { getPolicyStatus } from "@/utilities/policy-status";
 
 type Props = {
   policy: InsurancePolicy;
-  token: string;
 };
 
-export const PolicyCard = ({ policy, token }: Props) => {
+export const PolicyCard = ({ policy }: Props) => {
   const [startDate, setStartDate] = useState(new Date(policy.start_date));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,10 +143,9 @@ export const PolicyCard = ({ policy, token }: Props) => {
   async function handleCompletePayment() {
     setCompletingPayment(true);
     try {
-      await axiosClient.post(
+      await axiosAuthClient.post(
         `${POLICY_COMPLETE_PURCHASE_ENDPOINT}/${policy.id}`,
         {},
-        { headers: { Authorization: `Bearer ${token}` } },
       );
       toast.success("Payment request initiated.");
     } catch {
@@ -166,11 +164,9 @@ export const PolicyCard = ({ policy, token }: Props) => {
     const dd = String(date.getDate()).padStart(2, "0");
     const formatted = `${yyyy}-${mm}-${dd}`;
     try {
-      await axiosClient.patch(
-        `${POLICY_UPDATE_ENDPOINT}/${policy.id}`,
-        { start_date: formatted },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      await axiosAuthClient.patch(`${POLICY_UPDATE_ENDPOINT}/${policy.id}`, {
+        start_date: formatted,
+      });
       setStartDate(date);
       toast.success("Start date updated successfully.");
     } catch {

@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/skeleton";
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/utilities/api-error";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
 type Props = {
   motor_type: string | undefined;
@@ -500,10 +501,16 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
   const [loading, setLoading] = useState(true);
   const [openBenefits, setOpenBenefits] = useState<Record<string, boolean>>({});
 
-  // Per-product selected add-ons: { [productId]: AdditionalBenefit[] }
-  const [selectedBenefitsPerProduct, setSelectedBenefitsPerProduct] = useState<
-    Record<string, AdditionalBenefit[]>
-  >({});
+  // Per-product selected add-ons: { [productId]: AdditionalBenefit[] }. A page
+  // draft, so that a reload (such as switching "Desktop site" on a phone) keeps them.
+  const [
+    selectedBenefitsPerProduct,
+    setSelectedBenefitsPerProduct,
+    clearSelectedBenefitsDraft,
+  ] = usePageDraft<Record<string, AdditionalBenefit[]>>(
+    "motor-subtype:add-ons",
+    {},
+  );
 
   // Per-product recalculated premium: { [productId]: number }
   const [recalculatedPremiums, setRecalculatedPremiums] = useState<
@@ -665,8 +672,39 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
         }
       }
     },
-    [vehicleValue, vehiclePricing],
+    [vehicleValue, vehiclePricing, setSelectedBenefitsPerProduct],
   );
+
+  // Add-ons brought back after a reload are priced again once the plans have
+  // loaded, rather than shown at a price kept from before, and only those a plan
+  // still offers are kept.
+  const repricedRestoredAddOns = useRef(false);
+  useEffect(() => {
+    if (repricedRestoredAddOns.current || loading) return;
+    repricedRestoredAddOns.current = true;
+    if (Object.keys(selectedBenefitsPerProduct).length === 0) return;
+
+    const kept: Record<string, AdditionalBenefit[]> = {};
+    for (const item of subtypes) {
+      const product = item.underwriter_product;
+      const offered = new Set(
+        (product.additional_benefits ?? []).map((benefit) => benefit.id),
+      );
+      const selected = (selectedBenefitsPerProduct[product.id] ?? []).filter(
+        (benefit) => offered.has(benefit.id),
+      );
+      if (selected.length === 0) continue;
+      kept[product.id] = selected;
+      void recalculatePremium(product.id, item.product_rate?.id, selected, []);
+    }
+    setSelectedBenefitsPerProduct(kept);
+  }, [
+    loading,
+    subtypes,
+    selectedBenefitsPerProduct,
+    recalculatePremium,
+    setSelectedBenefitsPerProduct,
+  ]);
 
   // Signed in when there is both an access token and a profile, as on the vehicle
   // details page.
@@ -702,6 +740,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
 
     const selectedBenefits = selectedBenefitsPerProduct[product.id] ?? [];
     setSelectedAdditionalBenefitIds(selectedBenefits.map((b) => b.id));
+    clearSelectedBenefitsDraft();
 
     const insuringExisting =
       typeof window !== "undefined" &&
