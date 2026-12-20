@@ -4,6 +4,7 @@ import { startSession } from "@/app/actions/session";
 
 export const LOGIN_NATIONAL_ID_STORAGE_KEY = "__login_national_id__";
 const PENDING_LOGIN_STORAGE_KEY = "__pending_login_session__";
+const PENDING_SIGN_IN_STORAGE_KEY = "__pending_sign_in__";
 
 type LoginApiSuccessResponse = {
   id: string;
@@ -47,6 +48,59 @@ export function createPendingLoginSession(
   };
 }
 
+/**
+ * A sign-in waiting for its code. The password gets no session: the backend
+ * texts a code and names the sign-in by loginId, and the code finishes it.
+ */
+export type PendingSignIn = {
+  nationalId: string;
+  loginId: string;
+  phoneEnding: string;
+};
+
+export function stagePendingSignIn(signIn: PendingSignIn) {
+  if (typeof window === "undefined") return;
+
+  sessionStorage.setItem(PENDING_SIGN_IN_STORAGE_KEY, JSON.stringify(signIn));
+  storeLoginNationalId(signIn.nationalId);
+}
+
+export function readPendingSignIn(): PendingSignIn | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const signIn = JSON.parse(
+      sessionStorage.getItem(PENDING_SIGN_IN_STORAGE_KEY) ?? "null",
+    ) as PendingSignIn | null;
+    return signIn?.loginId ? signIn : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Starts the session the backend answered a finished sign-in with. */
+export async function startSessionFrom(
+  response: LoginApiSuccessResponse,
+  nationalId: string,
+) {
+  const session = createPendingLoginSession(response, nationalId);
+  if (!session) return false;
+
+  await startSession({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    userId: session.userId,
+    email: session.email,
+    name: session.name,
+    kycStatus: session.kycStatus,
+  });
+
+  window.dispatchEvent(new Event("auth:changed"));
+  clearLoginFlowState();
+
+  return true;
+}
+
 export function stagePendingLogin(session: PendingLoginSession) {
   if (typeof window === "undefined") return;
 
@@ -70,6 +124,7 @@ export function clearLoginFlowState() {
   if (typeof window === "undefined") return;
 
   sessionStorage.removeItem(PENDING_LOGIN_STORAGE_KEY);
+  sessionStorage.removeItem(PENDING_SIGN_IN_STORAGE_KEY);
   sessionStorage.removeItem(LOGIN_NATIONAL_ID_STORAGE_KEY);
 }
 

@@ -8,6 +8,11 @@ import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { axiosClient } from "@/utilities/axios-client";
 import { ACCOUNT_RESET_ENDPOINT } from "@/utilities/endpoints";
+import {
+  forgetResetCode,
+  isResetCodeError,
+  resetCodeFor,
+} from "@/utilities/reset-code";
 import { useUserStore } from "@/stores/userStore";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -34,11 +39,16 @@ function ResetPinForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const codePage = `/forgot-password/verify?national_id=${encodeURIComponent(nationalId)}`;
+
   useEffect(() => {
     if (!nationalId) {
       router.replace("/forgot-password");
+    } else if (!resetCodeFor(nationalId)) {
+      // The code is entered on the page before; without it there is no reset.
+      router.replace(codePage);
     }
-  }, [nationalId, router]);
+  }, [nationalId, codePage, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,10 +67,12 @@ function ResetPinForm() {
     try {
       await axiosClient.post(ACCOUNT_RESET_ENDPOINT, {
         national_id: nationalId,
+        otp: resetCodeFor(nationalId) ?? "",
         password,
         confirm_password: confirmPassword,
         user_type: "CUSTOMER",
       });
+      forgetResetCode();
 
       toast.success("PIN reset successfully. Please log in with your new PIN.");
       // Always sign out — the backend invalidates the existing token on PIN reset.
@@ -70,6 +82,12 @@ function ResetPinForm() {
       }
       router.push("/login");
     } catch (err: unknown) {
+      if (isResetCodeError(err)) {
+        // Back to the code: it was wrong, used or expired, so ask for it again.
+        forgetResetCode();
+        router.replace(`${codePage}&code_error=1`);
+        return;
+      }
       if (isAxiosError(err)) {
         setError(
           err.response?.data?.error ??

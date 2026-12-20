@@ -2,6 +2,10 @@ export const SERVER_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 // AUTH ENDPOINTS
 export const LOGIN_ENDPOINT = "/users/login";
+// Finishes a sign-in with the code texted for it, and answers the session.
+export const LOGIN_VERIFY_ENDPOINT = "/users/login/verify";
+// Texts a new code for a sign-in under way.
+export const LOGIN_RESEND_ENDPOINT = "/users/login/resend";
 export const REFRESH_TOKEN_ENDPOINT = "/auth/refresh";
 
 // USER ENDPOINTS
