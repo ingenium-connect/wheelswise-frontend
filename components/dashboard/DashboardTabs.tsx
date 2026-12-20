@@ -15,6 +15,7 @@ import DashboardBanner from "@/components/auth/dashboard-banner";
 import LinkExternalPolicyDialog from "@/components/dashboard/LinkExternalPolicyDialog";
 import LoadFailed from "@/components/dashboard/LoadFailed";
 import { getPolicyStatus } from "@/utilities/policy-status";
+import { CarCalendar } from "@/components/dashboard/CarCalendar";
 
 const VALID_TABS = ["home", "vehicle", "policies", "profile"] as const;
 type Tab = (typeof VALID_TABS)[number];
@@ -124,6 +125,11 @@ export default function DashboardTabs({
                   const status = getPolicyStatus(p);
                   return status.state === "active" && status.isExpiringSoon;
                 }).length
+          }
+          upcoming={
+            <CarCalendar
+              vehicleCount={vehiclesFailed ? null : (vehicles?.length ?? 0)}
+            />
           }
         />
       </TabsContent>

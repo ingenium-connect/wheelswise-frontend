@@ -10,6 +10,8 @@ type Props = {
   vehicleCount: number | null;
   policyCount: number | null;
   expiringSoonCount: number | null;
+  /** What the customer's cars need next, shown first after the welcome. */
+  upcoming?: React.ReactNode;
 };
 
 const DashboardBanner = ({
@@ -17,6 +19,7 @@ const DashboardBanner = ({
   vehicleCount,
   policyCount,
   expiringSoonCount,
+  upcoming,
 }: Props) => {
   const stats = [
     {
@@ -56,6 +59,8 @@ const DashboardBanner = ({
           </p>
         </CardContent>
       </Card>
+
+      {upcoming}
 
       {/* Stats */}
       <div>

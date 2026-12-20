@@ -12,6 +12,9 @@ export const SERVICE_RECORD_LIMITS = {
   notesLength: 500,
   odometerKm: 10_000_000,
   earliestYear: 1900,
+  // How far after a service the next can be put, which catches a typo.
+  nextServiceMonths: 24,
+  nextServiceKm: 50_000,
 } as const;
 
 /** Parts replaced at most services, offered as one-tap picks. */

@@ -9,6 +9,8 @@ export const REFRESH_TOKEN_ENDPOINT = "/auth/refresh";
 export const PROFILE_ENDPOINT = "/users/profile";
 export const USER_POLICIES_ENDPOINT = "/users/policies";
 export const USER_VEHICLES_ENDPOINT = "/users/vehicles";
+// Everything the signed-in customer's cars need next.
+export const CAR_CALENDAR_ENDPOINT = "/car-calendar";
 export const USER_DOCUMENTS_ENDPOINT = "/users/documents";
 export const DOCUMENTS_OCR_ENDPOINT = "/documents/ocr";
 export const COMPLIANCE_DOCUMENTS_ENDPOINT = "/compliance-documents";
