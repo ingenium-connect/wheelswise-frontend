@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  BadgeCheck,
   CalendarClock,
   Camera,
   History,
@@ -66,7 +67,8 @@ const PREVIEW_COUNT = 3;
 /**
  * A vehicle's service history: what was replaced at each service, the most recent
  * first. Records can't be edited, so they're added through a review step, and a
- * wrong one is voided.
+ * wrong one is voided. A service a garage recorded, which the owner verified with a
+ * code, can't be voided, so it has no menu.
  *
  * The backend answers 404 for a vehicle that isn't the customer's, and nothing is
  * drawn for it.
@@ -362,6 +364,7 @@ function ServiceRecordItem({
 }) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const date = formatServiceDate(record.service_date);
+  const byGarage = record.recorded_by_garage === true;
 
   return (
     <li className="relative pb-6 pl-5 last:pb-0">
@@ -374,31 +377,44 @@ function ServiceRecordItem({
           <p className="text-sm font-semibold text-[#1e3a5f]">{date}</p>
           <p className="mt-0.5 text-xs text-muted-foreground break-words">
             {formatKm(record.odometer_km)}
-            {record.garage && <> · {record.garage}</>}
+            {record.garage && !byGarage && <> · {record.garage}</>}
           </p>
+          {byGarage && (
+            <p className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              <BadgeCheck className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 break-words">
+                {record.garage
+                  ? `Recorded by ${record.garage}`
+                  : "Recorded by the garage"}
+              </span>
+            </p>
+          )}
         </div>
-        {/* Not modal, so the dialog it opens gets the page back once it closes. */}
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              ref={menuButton}
-              variant="ghost"
-              size="icon"
-              className="size-7 -mt-1 -mr-1 shrink-0 text-muted-foreground"
-              aria-label={`Options for the ${date} service`}
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => onVoid(menuButton.current)}
-            >
-              Void record
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* A service the garage recorded can't be voided, so it has no menu. */}
+        {!byGarage && (
+          /* Not modal, so the dialog it opens gets the page back once it closes. */
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                ref={menuButton}
+                variant="ghost"
+                size="icon"
+                className="size-7 -mt-1 -mr-1 shrink-0 text-muted-foreground"
+                aria-label={`Options for the ${date} service`}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => onVoid(menuButton.current)}
+              >
+                Void record
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
 
       <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Parts replaced">
