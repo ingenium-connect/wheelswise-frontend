@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { TERMS_VERSION } from "@/utilities/legal";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -335,6 +336,8 @@ const Signup: React.FC<Props> = ({
         ...(isCoOwned && {
           secondary_user: userDetailsPayload.secondary_user,
         }),
+        terms_accepted: agreedToTerms,
+        terms_version: TERMS_VERSION,
       };
 
       const finalVehiclePayload: FinalVehiclePayload = {
@@ -474,14 +477,15 @@ const Signup: React.FC<Props> = ({
                   onChange={(e) => setAgreedToTerms(e.target.checked)}
                 />
                 <span>
-                  I have read and agreed to the{" "}
+                  I have read and agree to the{" "}
                   <Link
                     href="/terms"
                     className="text-primary font-medium hover:underline"
                     target="_blank"
                   >
-                    Privacy Policy, Disclaimer &amp; Cookies Policy
+                    Terms and Conditions
                   </Link>
+                  , including the Privacy Policy.
                 </span>
               </label>
 

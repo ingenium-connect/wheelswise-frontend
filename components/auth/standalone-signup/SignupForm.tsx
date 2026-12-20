@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { TERMS_VERSION } from "@/utilities/legal";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -224,6 +225,8 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
           ...(LASTNAME && { last_name: LASTNAME }),
           kra_pin: PIN,
         },
+        terms_accepted: agreedToTerms,
+        terms_version: TERMS_VERSION,
       };
 
       // Build the vehicle payload from the NTSA search result so the vehicle
@@ -568,22 +571,15 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
                         />
                       </div>
                       <div className="leading-tight">
-                        I have read and agreed to the{" "}
+                        I have read and agree to the{" "}
                         <Link
                           href="/terms"
                           className="text-primary font-medium hover:underline"
                           target="_blank"
                         >
-                          Terms of Service
-                        </Link>{" "}
-                        and{" "}
-                        <Link
-                          href="/privacy"
-                          className="text-primary font-medium hover:underline"
-                          target="_blank"
-                        >
-                          Privacy Policy
+                          Terms and Conditions
                         </Link>
+                        , including the Privacy Policy.
                       </div>
                     </label>
                   </div>
