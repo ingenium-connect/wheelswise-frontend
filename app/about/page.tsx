@@ -16,21 +16,16 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Metadata } from "next";
 import BreadcrumbJsonLd from "@/components/seo/BreadcrumbJsonLd";
+import { pageMetadata } from "@/utilities/seo";
 
-export const metadata: Metadata = {
-  title: "About Us — Kenya's Digital Motor Insurance Platform",
+export const metadata = pageMetadata({
+  title: "About Wheelswise: Motor Insurance & Car Care in Kenya",
+  absoluteTitle: true,
   description:
-    "Wheelswise is a product of Med-Gen Insurance Agency, an IRA-licensed digital insurance intermediary in Kenya. We connect motorists with reputable underwriters for fast, transparent motor insurance.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: "About Wheelswise — IRA-Licensed Motor Insurance in Kenya",
-    description:
-      "Learn about Wheelswise — Kenya's digital motor insurance platform. Regulated by the Insurance Regulatory Authority (IRA), we make motor insurance fast, fair, and fully online.",
-    url: "/about",
-  },
-};
+    "Wheelswise is run by Med-Gen Insurance Agency, an IRA-licensed intermediary in Nairobi. Buy motor insurance online and keep your car's records in one place.",
+  path: "/about",
+});
 
 const values = [
   {
@@ -41,7 +36,7 @@ const values = [
   {
     icon: Zap,
     title: "Speed & Simplicity",
-    desc: "From quote to certificate in minutes. No paperwork, no queues — just seamless digital insurance.",
+    desc: "From quote to certificate in minutes. No paperwork, no queues: the whole purchase happens online.",
   },
   {
     icon: Users,
@@ -104,8 +99,8 @@ export default function AboutPage() {
     <div className="bg-[#f0f6f9] flex-1">
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", href: "/" },
-          { name: "About Us", href: "/about" },
+          { name: "Home", path: "/" },
+          { name: "About Us", path: "/about" },
         ]}
       />
       {/* Hero */}
@@ -116,7 +111,7 @@ export default function AboutPage() {
           </h1>
           <p className="text-white/70 text-base mt-4 max-w-xl leading-relaxed">
             Wheelswise is a digital insurance platform that connects motorists
-            with licensed underwriters — making motor insurance fast, fair, and
+            with licensed underwriters, making motor insurance fast, fair, and
             fully online.
           </p>
           <div className="flex flex-wrap gap-3 mt-6">
@@ -322,7 +317,7 @@ export default function AboutPage() {
             </h2>
             <p className="text-white/70 text-sm mb-6 max-w-md mx-auto">
               Get a personalised motor insurance quote in under 2 minutes. No
-              agents, no paperwork — just simple, fast coverage.
+              agents, no paperwork: just simple, fast cover.
             </p>
             <Button
               asChild

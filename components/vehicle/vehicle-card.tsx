@@ -135,7 +135,7 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
-      <p className="font-medium text-[#1e3a5f]">{value || "—"}</p>
+      <p className="font-medium text-[#1e3a5f]">{value || "-"}</p>
     </div>
   );
 }

@@ -50,7 +50,7 @@ export default function HeaderAuth() {
     };
   }, []);
 
-  // Avoid flicker — render nothing until we know
+  // Avoid flicker - render nothing until we know
   if (hasToken === null) return null;
 
   if (hasToken) {

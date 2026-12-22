@@ -206,7 +206,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                             <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                             <div className="min-w-0">
                               <p className="text-[#1e3a5f] font-medium">
-                                {benefit.name ?? "—"}
+                                {benefit.name ?? "-"}
                               </p>
                               {benefit.description && (
                                 <p className="text-xs text-muted-foreground mt-1">
@@ -267,7 +267,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                                   {limit.label ? `${limit.label}: ` : ""}
                                   {limit.amount != null
                                     ? Number(limit.amount).toLocaleString()
-                                    : "—"}{" "}
+                                    : "-"}{" "}
                                   {limit.currency ?? ""}
                                 </span>
                               );
@@ -330,7 +330,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                       >
                         <td className="px-4 py-3">
                           <p className="text-[#1e3a5f] font-medium">
-                            {excess.name ?? "—"}
+                            {excess.name ?? "-"}
                           </p>
                         </td>
                         <td className="px-4 py-3">
@@ -340,7 +340,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                               {excess.percentage}%
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -352,7 +352,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                                 {excess.currency ?? ""}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground">—</span>
+                              <span className="text-muted-foreground">-</span>
                             )}
                             {excess.maximum_amount != null &&
                             excess.maximum_amount > 0 ? (
@@ -379,7 +379,7 @@ const BenefitsSection: React.FC<BenefitsSectionProps> = ({
                                 {excess.conditions}
                               </p>
                             ) : (
-                              <span className="text-muted-foreground">—</span>
+                              <span className="text-muted-foreground">-</span>
                             )}
                             {excess.additional_amount != null &&
                             excess.additional_amount > 0 &&
@@ -764,7 +764,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
 
   const getYomRange = (range: number) => {
     const now = new Date().getFullYear();
-    return `${now - range} – ${now}`;
+    return `${now - range} - ${now}`;
   };
 
   const toggleBenefits = (id: string) => {
@@ -849,7 +849,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                 key={index}
                 className="bg-white border border-[#d7e8ee] rounded-xl transition-all duration-200 overflow-hidden flex flex-col"
               >
-                {/* Card header — navy band */}
+                {/* Card header - navy band */}
                 <div className="bg-[#1e3a5f] px-5 py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -859,7 +859,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                       <div className="flex items-start gap-1.5 mt-1">
                         <Building2 className="w-3 h-3 text-white/50 shrink-0 mt-0.5" />
                         <p className="text-xs text-white/60">
-                          {product?.underwriter?.name ?? "—"}
+                          {product?.underwriter?.name ?? "-"}
                         </p>
                       </div>
                     </div>
@@ -986,7 +986,7 @@ const MotorSubtype: React.FC<Props> = ({ motor_type, product_type }: Props) => {
                               )}
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-[#1e3a5f]">
-                                  {benefit.name ?? "—"}
+                                  {benefit.name ?? "-"}
                                 </p>
                                 {isIncludedFree ? (
                                   <p className="text-xs text-muted-foreground mt-0.5">

@@ -31,7 +31,11 @@ const coverOptions = [
     coverTypeKey: "COMPREHENSIVE",
     title: "Comprehensive",
     tag: "Most Popular",
-    desc: "Full protection for your vehicle — covers accidents, fire, theft, and third-party liability.",
+    guide: {
+      href: "/comprehensive-insurance",
+      label: "What comprehensive cover includes",
+    },
+    desc: "Full protection for your vehicle - covers accidents, fire, theft, and third-party liability.",
     bullets: [
       "Own damage & theft",
       "Third-party bodily injury & property damage",
@@ -43,6 +47,10 @@ const coverOptions = [
     coverTypeKey: "THIRD_PARTY",
     title: "Third Party Only (TPO)",
     tag: "Legal Minimum",
+    guide: {
+      href: "/third-party-insurance",
+      label: "What third-party cover includes",
+    },
     desc: "The minimum legal requirement in Kenya. Covers your liability to third parties only.",
     bullets: [
       "Third-party bodily injury",
@@ -54,22 +62,42 @@ const coverOptions = [
 ];
 
 const vehicleTypes = [
-  { icon: Car, label: "Private", desc: "Saloons, SUVs, hatchbacks" },
-  { icon: Truck, label: "Commercial", desc: "Light & heavy goods vehicles" },
-  { icon: Users, label: "PSV", desc: "Matatus, buses, taxis" },
-  { icon: Bike, label: "Motorcycle", desc: "Boda bodas & motorbikes" },
+  {
+    icon: Car,
+    label: "Private",
+    desc: "Saloons, SUVs, hatchbacks",
+    href: "/motor-insurance/private-car",
+  },
+  {
+    icon: Truck,
+    label: "Commercial",
+    desc: "Light & heavy goods vehicles",
+    href: "/motor-insurance/commercial-vehicle",
+  },
+  {
+    icon: Users,
+    label: "PSV",
+    desc: "Matatus, buses, taxis",
+    href: "/motor-insurance/psv",
+  },
+  {
+    icon: Bike,
+    label: "Motorcycle",
+    desc: "Boda bodas & motorbikes",
+    href: "/motor-insurance/motorbike",
+  },
 ];
 
 const features = [
   {
     title: "Instant Quotes",
     description:
-      "Compare quotes from multiple underwriters in seconds — no waiting, no back-and-forth.",
+      "Compare quotes from multiple underwriters in seconds - no waiting, no back-and-forth.",
   },
   {
     title: "All Vehicle Types",
     description:
-      "Private cars, commercial trucks, PSVs — we cover every type of motor vehicle.",
+      "Private cars, commercial trucks, PSVs - we cover every type of motor vehicle.",
   },
   {
     title: "IRA Compliant",
@@ -102,13 +130,15 @@ const LandingMain: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-16 md:py-24 flex flex-col md:flex-row items-center gap-12">
           {/* Left */}
           <div className="flex-1 text-center md:text-left">
+            <p className="text-white/70 text-sm md:text-base font-medium mb-3">
+              Wheelswise by Med-Gen Insurance
+            </p>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight mb-5">
-              <HandwrittenText text="Your Motor Insurance. Simplified." />
+              <HandwrittenText text="Insure your car. Keep it road-ready." />
             </h1>
             <p className="text-white/70 text-base md:text-lg max-w-lg mb-8 leading-relaxed">
-              Kenya&apos;s fastest motor insurance platform. Compare plans from
-              top underwriters, insure any vehicle, and get your certificate in
-              minutes - entirely online.
+              Buy motor insurance in minutes, then keep your car&apos;s service
+              history, inspection, licence and renewal dates in one place.
             </p>
             <div className="flex flex-wrap gap-3 justify-center md:justify-start">
               <a
@@ -130,7 +160,7 @@ const LandingMain: React.FC = () => {
             </div>
           </div>
 
-          {/* Right — slider */}
+          {/* Right - slider */}
           <div className="flex-1 w-full max-w-md">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-white">
               {cars.map((src, i) => (
@@ -142,6 +172,8 @@ const LandingMain: React.FC = () => {
                     src={src}
                     alt={carLabels[i]}
                     fill
+                    // The first slide is in view on load: fetch it first.
+                    priority={i === 0}
                     className="object-contain p-4"
                     sizes="(max-width: 768px) 100vw, 50vw"
                   />
@@ -174,7 +206,7 @@ const LandingMain: React.FC = () => {
             Choose Your Cover Type
           </h2>
           <p className="text-center text-muted-foreground text-sm mb-10 max-w-md mx-auto">
-            Pick the cover that suits your vehicle and budget — then compare
+            Pick the cover that suits your vehicle and budget - then compare
             plans from top underwriters.
           </p>
           <div className="grid md:grid-cols-2 gap-6 mb-8">
@@ -197,7 +229,7 @@ const LandingMain: React.FC = () => {
                   <p className="text-sm text-muted-foreground leading-relaxed mb-5">
                     {opt.desc}
                   </p>
-                  <ul className="space-y-2.5 mb-7 flex-1">
+                  <ul className="space-y-2.5 mb-5 flex-1">
                     {opt.bullets.map((b) => (
                       <li
                         key={b}
@@ -208,6 +240,12 @@ const LandingMain: React.FC = () => {
                       </li>
                     ))}
                   </ul>
+                  <Link
+                    href={opt.guide.href}
+                    className="self-start mb-6 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {opt.guide.label}
+                  </Link>
                   <Button
                     onClick={() => {
                       selectCover(opt.coverTypeKey);
@@ -244,16 +282,17 @@ const LandingMain: React.FC = () => {
             {vehicleTypes.map((v, i) => {
               const Icon = v.icon;
               return (
-                <div
+                <Link
                   key={i}
-                  className="flex flex-col items-center text-center bg-[#f0f6f9] border border-[#d7e8ee] rounded-xl p-5"
+                  href={v.href}
+                  className="flex flex-col items-center text-center bg-[#f0f6f9] border border-[#d7e8ee] rounded-xl p-5 transition-colors hover:border-primary"
                 >
                   <Icon className="w-6 h-6 text-primary mb-3" />
                   <p className="font-semibold text-[#1e3a5f] text-sm">
                     {v.label}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">{v.desc}</p>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -287,6 +326,28 @@ const LandingMain: React.FC = () => {
         </div>
       </section>
 
+      {/* ── After the policy: the car tools ── */}
+      <section className="bg-white border-y border-[#d7e8ee] px-4 md:px-8 py-14">
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="text-2xl md:text-3xl font-bold text-[#1e3a5f] mb-4">
+            Everything your car needs next, on one list
+          </h2>
+          <p className="text-[#334e68] text-sm md:text-base leading-relaxed mb-5">
+            Wheelswise tracks your policy&apos;s end date, the next service by
+            date or kilometres, and when the inspection, your driving licence or
+            a PSV badge expires. Add a policy you bought elsewhere and it joins
+            the same list. Garages can log a service straight into your
+            car&apos;s history.
+          </p>
+          <Link
+            href="/car-tools"
+            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            See how the car tools work
+          </Link>
+        </div>
+      </section>
+
       {/* ── Why Wheelswise ── */}
       <section className="bg-[#f0f6f9] px-4 md:px-8 py-14">
         <div className="max-w-6xl mx-auto">
@@ -294,7 +355,7 @@ const LandingMain: React.FC = () => {
             Built for Kenyan Motorists
           </h2>
           <p className="text-center text-muted-foreground text-sm mb-10 max-w-md mx-auto">
-            Smart, fast, and fully regulated insurance — designed around your
+            Smart, fast, and fully regulated insurance - designed around your
             needs.
           </p>
           <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-5">
@@ -323,7 +384,7 @@ const LandingMain: React.FC = () => {
               Trusted by Kenyan motorists
             </p>
             <p className="text-muted-foreground text-sm mt-1">
-              Fast, transparent, and reliable — just like insurance should be.
+              Fast, transparent, and reliable - just like insurance should be.
             </p>
           </div>
           <div className="flex items-center gap-6">

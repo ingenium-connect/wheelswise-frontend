@@ -52,9 +52,9 @@ export const metadata: Metadata = {
 };
 
 function fmt(dateStr?: string | null) {
-  if (!dateStr) return "—";
+  if (!dateStr) return "-";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "—";
+  if (isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
@@ -63,11 +63,11 @@ function fmt(dateStr?: string | null) {
 }
 
 function fmtCurrency(amount?: number | null) {
-  if (amount == null || isNaN(amount)) return "—";
+  if (amount == null || isNaN(amount)) return "-";
   return `KES ${amount.toLocaleString("en-KE")}`;
 }
 
-function or(value: string | undefined | null, fallback = "—") {
+function or(value: string | undefined | null, fallback = "-") {
   return value?.trim() || fallback;
 }
 
@@ -104,7 +104,7 @@ export default async function PolicyDetailPage({
         additionalBenefits = await res.json();
       }
     } catch {
-      // silently skip — benefits are supplemental
+      // silently skip - benefits are supplemental
     }
   }
 
@@ -115,7 +115,7 @@ export default async function PolicyDetailPage({
         `${BENEFIT_EXTRAS_ENDPOINT}?underwriter_product_id=${policy.product_id}&exclude=additional_benefits`,
       );
     } catch {
-      // silently skip — extras are supplemental
+      // silently skip - extras are supplemental
     }
   }
 
@@ -129,7 +129,7 @@ export default async function PolicyDetailPage({
         `${COVERAGE_DETAILS_ENDPOINT}?underwriter_product_id=${policy.product_id}`,
       );
     } catch {
-      // silently skip — coverage details are supplemental
+      // silently skip - coverage details are supplemental
     }
   }
 
@@ -273,8 +273,8 @@ export default async function PolicyDetailPage({
         {/* Policy Numbers */}
         <Section icon={FileText} title="Policy Information">
           <Grid>
-            <Detail label="Policy Number" value={policy.policy_number ?? "—"} />
-            <Detail label="Certificate Number" value={policy.certno ?? "—"} />
+            <Detail label="Policy Number" value={policy.policy_number ?? "-"} />
+            <Detail label="Certificate Number" value={policy.certno ?? "-"} />
             <Detail
               label="Coverage Type"
               value={policy.policy_type.replace("_", " ")}
@@ -306,7 +306,7 @@ export default async function PolicyDetailPage({
                 label={isExpired ? "Status" : "Days Remaining"}
                 value={
                   daysRemaining == null
-                    ? "—"
+                    ? "-"
                     : isExpired
                       ? "Expired"
                       : `${daysRemaining} days`
@@ -376,7 +376,7 @@ export default async function PolicyDetailPage({
               value={
                 policy.vehicle_details.year_of_manufacture
                   ? String(policy.vehicle_details.year_of_manufacture)
-                  : "—"
+                  : "-"
               }
             />
             <Detail
@@ -502,7 +502,7 @@ export default async function PolicyDetailPage({
                     <p className="text-sm font-semibold text-[#1e3a5f]">
                       {benefit.base_amount != null
                         ? `${benefit.currency ?? "KES"} ${benefit.base_amount.toLocaleString("en-KE")}`
-                        : "—"}
+                        : "-"}
                     </p>
                     {benefit.duration_days != null && (
                       <p className="text-[11px] text-muted-foreground">
@@ -567,7 +567,7 @@ function Detail({
       <p
         className={`text-sm font-semibold break-words ${valueClass} ${mono ? "font-mono text-xs" : ""}`}
       >
-        {value?.trim() || "—"}
+        {value?.trim() || "-"}
       </p>
     </div>
   );

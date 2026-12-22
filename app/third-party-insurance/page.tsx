@@ -2,39 +2,25 @@ import { Users, Banknote, Car, AlertTriangle, Scale } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Metadata } from "next";
 import BreadcrumbJsonLd from "@/components/seo/BreadcrumbJsonLd";
+import JsonLd from "@/components/seo/JsonLd";
+import { insuranceService, pageMetadata } from "@/utilities/seo";
+import { VEHICLE_COVERS } from "@/content/vehicle-cover";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://motor.medgeninsurance.com";
-
-export const metadata: Metadata = {
-  title: "Third Party Insurance Kenya — TPO Cover Online",
+export const metadata = pageMetadata({
+  title: "Third Party Insurance in Kenya (TPO Cover)",
   description:
-    "Buy third party only (TPO) motor insurance online in Kenya. Kenya's legal minimum insurance requirement. Affordable cover for third-party bodily injury and property damage. Pay via M-Pesa.",
-  alternates: { canonical: "/third-party-insurance" },
-  openGraph: {
-    title: "Third Party Insurance Kenya (TPO) — Wheelswise",
-    description:
-      "Buy Kenya's minimum legal motor insurance online. Third party only cover at affordable rates. Instant certificate via M-Pesa.",
-    url: "/third-party-insurance",
-  },
-};
+    "Third party only (TPO) motor insurance is the legal minimum in Kenya. Buy it online for a private car, commercial vehicle or motorbike and pay with M-Pesa.",
+  path: "/third-party-insurance",
+});
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Service",
-  name: "Third Party Only (TPO) Motor Insurance Kenya",
-  serviceType: "Third Party Motor Vehicle Insurance",
-  provider: {
-    "@type": "InsuranceAgency",
-    name: "Med-Gen Insurance Agency",
-    url: BASE_URL,
-  },
-  areaServed: { "@type": "Country", name: "Kenya" },
+const jsonLd = insuranceService({
+  name: "Third party only (TPO) motor insurance",
   description:
-    "Third party only (TPO) motor insurance in Kenya. The legal minimum cover for third-party bodily injury and property damage. Buy online and pay via M-Pesa.",
-};
+    "Third party only motor insurance in Kenya for private cars, commercial vehicles and motorbikes: the legal minimum cover. Buy online and pay with M-Pesa.",
+  path: "/third-party-insurance",
+  serviceType: "Third party motor vehicle insurance",
+});
 
 const tpoCovers = [
   {
@@ -45,7 +31,7 @@ const tpoCovers = [
   {
     icon: Banknote,
     title: "Third-Party Property Damage",
-    desc: "Covers damage you cause to other people's property — vehicles, buildings, infrastructure, and other assets.",
+    desc: "Covers damage you cause to other people's property: vehicles, buildings, infrastructure, and other assets.",
   },
 ];
 
@@ -53,7 +39,7 @@ const tpoDoesNotCover = [
   {
     icon: Car,
     title: "Own Vehicle Damage",
-    desc: "If your car is damaged in an accident — whether you are at fault or not — you pay for repairs yourself.",
+    desc: "If your car is damaged in an accident, whether you are at fault or not, you pay for repairs yourself.",
   },
   {
     icon: AlertTriangle,
@@ -85,15 +71,12 @@ const scenarios = [
 export default function ThirdPartyInsurancePage() {
   return (
     <div className="bg-[#f0f6f9] flex-1">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", href: "/" },
-          { name: "Motor Insurance", href: "/motor-insurance" },
-          { name: "Third Party Insurance", href: "/third-party-insurance" },
+          { name: "Home", path: "/" },
+          { name: "Motor Insurance", path: "/motor-insurance" },
+          { name: "Third Party Insurance", path: "/third-party-insurance" },
         ]}
       />
 
@@ -135,7 +118,7 @@ export default function ThirdPartyInsurancePage() {
               <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                 Third Party Only (TPO) insurance is the minimum level of motor
                 insurance required by law in Kenya. It covers your legal
-                liability to other people — specifically, bodily injuries and
+                liability to other people: specifically, bodily injuries and
                 property damage you cause to third parties while operating your
                 vehicle.
               </p>
@@ -254,16 +237,56 @@ export default function ThirdPartyInsurancePage() {
                     Legal Requirement in Kenya
                   </h2>
                   <p className="text-sm text-[#334e68] leading-relaxed">
-                    In Kenya, Section 4 of the Insurance (Motor Vehicle Third
-                    Party Risks) Act (Cap 405) makes it a legal requirement to
-                    have at minimum Third Party bodily injury and property
-                    damage cover before operating a motor vehicle on public
-                    roads. Driving without valid insurance is a criminal offence
-                    that can result in fines, vehicle impoundment, or
-                    imprisonment.
+                    Section 4 of the Insurance (Motor Vehicle Third Party Risks)
+                    Act (Cap. 405) makes it an offence to use a vehicle on a
+                    road without insurance against death or injury it causes to
+                    other people. A court can fine or jail the person
+                    responsible and disqualify them from holding a driving
+                    licence. Third party only policies sold in Kenya cover that
+                    liability and damage to other people&apos;s property too.
                   </p>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* By vehicle */}
+      <div className="px-4 md:px-8 py-6">
+        <div className="max-w-5xl mx-auto">
+          <Card className="border border-[#d7e8ee]">
+            <CardContent className="p-6 md:p-8">
+              <h2 className="text-xl font-bold text-[#1e3a5f] mb-2">
+                Third-party cover by vehicle
+              </h2>
+              <p className="text-sm text-[#334e68] leading-relaxed mb-4">
+                Wheelswise sells third party only cover for private cars,
+                commercial vehicles and motorbikes. PSVs are insured on
+                comprehensive plans.
+              </p>
+              <ul className="grid sm:grid-cols-2 gap-2 text-sm">
+                {VEHICLE_COVERS.map((vehicle) => (
+                  <li key={vehicle.slug}>
+                    <Link
+                      href={`/motor-insurance/${vehicle.slug}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {vehicle.linkLabel}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-[#334e68] leading-relaxed mt-4">
+                Wondering what it costs?{" "}
+                <Link
+                  href="/guides/third-party-insurance-cost"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  How much third-party insurance costs in Kenya
+                </Link>
+                .
+              </p>
             </CardContent>
           </Card>
         </div>

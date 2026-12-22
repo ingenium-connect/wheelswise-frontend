@@ -46,7 +46,7 @@ function guessFileTypeFromUrl(url: string): "pdf" | "image" | null {
   const path = url.split("?")[0].toLowerCase();
   if (/\.(png|jpe?g|gif|webp|bmp|svg)$/.test(path)) return "image";
   if (/\.pdf$/.test(path)) return "pdf";
-  // No recognisable extension — caller must probe the Content-Type header
+  // No recognisable extension - caller must probe the Content-Type header
   return null;
 }
 
@@ -100,7 +100,7 @@ function DocumentUploadRow({
     }
   };
 
-  // Hidden file input — always rendered so re-upload works in both states
+  // Hidden file input - always rendered so re-upload works in both states
   const fileInput = (
     <input
       ref={inputRef}
@@ -439,7 +439,7 @@ function ComplianceDocumentsCard({ user }: { user: UserProfile }) {
 
     if (uploadRes.data?.success === false) {
       throw new Error(
-        `${COMPLIANCE_DOCUMENT_LABELS[type]} could not be verified — please upload a clearer copy`,
+        `${COMPLIANCE_DOCUMENT_LABELS[type]} could not be verified - please upload a clearer copy`,
       );
     }
 
@@ -502,7 +502,7 @@ export function UserDocumentsCard({ user }: { user: UserProfile }) {
     );
 
     const mediaURL = uploadRes.data?.[0]?.mediaURL;
-    if (!mediaURL) throw new Error("Upload failed — no URL returned");
+    if (!mediaURL) throw new Error("Upload failed - no URL returned");
 
     await axiosAuthClient.patch(USER_DOCUMENTS_ENDPOINT, {
       [field]: mediaURL,
@@ -555,7 +555,7 @@ export function UserDocumentsCard({ user }: { user: UserProfile }) {
 
 function formatDlDate(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "-";
   const dd = String(date.getUTCDate()).padStart(2, "0");
   const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
   return `${dd}.${mm}.${date.getUTCFullYear()}`;
@@ -572,9 +572,9 @@ function DrivingLicenceBadge({
 }) {
   const isExpired = document?.status === "EXPIRED";
   const nameParts = (holderName ?? "").trim().split(/\s+/).filter(Boolean);
-  const surname = nameParts.length ? nameParts[nameParts.length - 1] : "—";
+  const surname = nameParts.length ? nameParts[nameParts.length - 1] : "-";
   const otherNames =
-    nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "—";
+    nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "-";
 
   return (
     <div className="relative w-full max-w-[420px] mx-auto overflow-hidden rounded-lg border border-[#a9c9a0] bg-gradient-to-br from-[#eef6ea] via-[#f5f9f0] to-[#e8f1e2] shadow-sm">
@@ -631,7 +631,7 @@ function DrivingLicenceBadge({
               NATIONAL ID No
             </p>
             <p className="truncate font-bold text-[#1e2d1e]">
-              {nationalId || "—"}
+              {nationalId || "-"}
             </p>
           </div>
           <div>
@@ -639,7 +639,7 @@ function DrivingLicenceBadge({
               LICENCE No
             </p>
             <p className="truncate font-bold text-[#1e2d1e]">
-              {document?.document_number ?? "—"}
+              {document?.document_number ?? "-"}
             </p>
           </div>
           <div>
@@ -647,7 +647,7 @@ function DrivingLicenceBadge({
               DATE OF ISSUE
             </p>
             <p className="font-bold text-[#1e2d1e]">
-              {document ? formatDlDate(document.issue_date) : "—"}
+              {document ? formatDlDate(document.issue_date) : "-"}
             </p>
           </div>
           <div>
@@ -660,7 +660,7 @@ function DrivingLicenceBadge({
                 isExpired ? "text-red-600" : "text-[#1e2d1e]",
               )}
             >
-              {document ? formatDlDate(document.expiry_date) : "—"}
+              {document ? formatDlDate(document.expiry_date) : "-"}
             </p>
           </div>
         </div>
@@ -697,9 +697,9 @@ function PsvBadgeCard({
 }) {
   const isExpired = document?.status === "EXPIRED";
   const nameParts = (holderName ?? "").trim().split(/\s+/).filter(Boolean);
-  const surname = nameParts.length ? nameParts[nameParts.length - 1] : "—";
+  const surname = nameParts.length ? nameParts[nameParts.length - 1] : "-";
   const otherNames =
-    nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "—";
+    nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "-";
 
   return (
     <div className="relative w-full max-w-[420px] mx-auto overflow-hidden rounded-lg border border-[#a3c0d9] bg-gradient-to-br from-[#eaf3fa] via-[#f3f8fb] to-[#e2edf5] shadow-sm">
@@ -755,7 +755,7 @@ function PsvBadgeCard({
               NATIONAL ID No
             </p>
             <p className="truncate font-bold text-[#1e2b3d]">
-              {nationalId || "—"}
+              {nationalId || "-"}
             </p>
           </div>
           <div>
@@ -763,7 +763,7 @@ function PsvBadgeCard({
               BADGE No
             </p>
             <p className="truncate font-bold text-[#1e2b3d]">
-              {document?.document_number ?? "—"}
+              {document?.document_number ?? "-"}
             </p>
           </div>
           <div>
@@ -771,7 +771,7 @@ function PsvBadgeCard({
               DATE OF ISSUE
             </p>
             <p className="font-bold text-[#1e2b3d]">
-              {document ? formatDlDate(document.issue_date) : "—"}
+              {document ? formatDlDate(document.issue_date) : "-"}
             </p>
           </div>
           <div>
@@ -784,7 +784,7 @@ function PsvBadgeCard({
                 isExpired ? "text-red-600" : "text-[#1e2b3d]",
               )}
             >
-              {document ? formatDlDate(document.expiry_date) : "—"}
+              {document ? formatDlDate(document.expiry_date) : "-"}
             </p>
           </div>
         </div>

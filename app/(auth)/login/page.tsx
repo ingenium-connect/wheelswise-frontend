@@ -1,12 +1,12 @@
 import Login from "@/components/auth/Login";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
 
-export const metadata: Metadata = {
-  title: "Log In to Your Account",
+export const metadata = pageMetadata({
+  title: "Log In",
   description:
-    "Log in to your Wheelswise account to view your motor insurance policies, download certificates, and manage your vehicles.",
-  alternates: { canonical: "/login" },
-};
+    "Log in to Wheelswise to see your policies, download certificates and keep track of your cars' service and renewal dates.",
+  path: "/login",
+});
 
 export default function Page() {
   return <Login />;

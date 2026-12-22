@@ -15,61 +15,25 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Metadata } from "next";
 import BreadcrumbJsonLd from "@/components/seo/BreadcrumbJsonLd";
+import JsonLd from "@/components/seo/JsonLd";
+import { insuranceService, pageMetadata } from "@/utilities/seo";
+import { VEHICLE_COVERS } from "@/content/vehicle-cover";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://motor.medgeninsurance.com";
-
-export const metadata: Metadata = {
-  title: "Comprehensive Motor Insurance Kenya — Full Vehicle Cover",
+export const metadata = pageMetadata({
+  title: "Comprehensive Car Insurance in Kenya",
   description:
-    "Buy comprehensive motor insurance online in Kenya. Covers own damage, theft, fire, and third-party liability. Compare plans from IRA-licensed underwriters and pay via M-Pesa.",
-  alternates: { canonical: "/comprehensive-insurance" },
-  openGraph: {
-    title: "Comprehensive Motor Insurance Kenya — Wheelswise",
-    description:
-      "Full vehicle protection in Kenya. Own damage, theft, fire & third-party cover. Instant quotes and M-Pesa payment.",
-    url: "/comprehensive-insurance",
-  },
-};
+    "Comprehensive cover pays for damage to your own vehicle, theft and fire, plus claims from other people. Compare IRA-licensed underwriters and pay with M-Pesa.",
+  path: "/comprehensive-insurance",
+});
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Service",
-  name: "Comprehensive Motor Insurance Kenya",
-  serviceType: "Comprehensive Motor Vehicle Insurance",
-  provider: {
-    "@type": "InsuranceAgency",
-    name: "Med-Gen Insurance Agency",
-    url: BASE_URL,
-  },
-  areaServed: { "@type": "Country", name: "Kenya" },
+const jsonLd = insuranceService({
+  name: "Comprehensive motor insurance",
   description:
-    "Comprehensive motor insurance in Kenya covering own vehicle damage, theft, fire, and third-party liability. Compare quotes and buy online.",
-  hasOfferCatalog: {
-    "@type": "OfferCatalog",
-    name: "Comprehensive Motor Insurance Plans",
-    itemListElement: [
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "Private Comprehensive",
-          description: "Comprehensive insurance for private passenger vehicles",
-        },
-      },
-      {
-        "@type": "Offer",
-        itemOffered: {
-          "@type": "Service",
-          name: "Commercial Comprehensive",
-          description: "Comprehensive insurance for commercial vehicles",
-        },
-      },
-    ],
-  },
-};
+    "Comprehensive motor insurance in Kenya for private cars, commercial vehicles, PSVs and motorbikes, covering own damage, theft, fire and third-party liability.",
+  path: "/comprehensive-insurance",
+  serviceType: "Comprehensive motor vehicle insurance",
+});
 
 const coverageItems = [
   {
@@ -162,15 +126,12 @@ const steps = [
 export default function ComprehensiveInsurancePage() {
   return (
     <div className="bg-[#f0f6f9] flex-1">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", href: "/" },
-          { name: "Motor Insurance", href: "/motor-insurance" },
-          { name: "Comprehensive Insurance", href: "/comprehensive-insurance" },
+          { name: "Home", path: "/" },
+          { name: "Motor Insurance", path: "/motor-insurance" },
+          { name: "Comprehensive Insurance", path: "/comprehensive-insurance" },
         ]}
       />
 
@@ -182,7 +143,7 @@ export default function ComprehensiveInsurancePage() {
           </h1>
           <p className="text-white/70 text-base mt-4 max-w-xl leading-relaxed">
             The most complete protection for your vehicle. Own damage, theft,
-            fire, and full third-party liability — all in one policy.
+            fire, and full third-party liability, all in one policy.
           </p>
           <div className="flex flex-wrap gap-3 mt-6">
             <Button
@@ -264,7 +225,7 @@ export default function ComprehensiveInsurancePage() {
       <div className="px-4 md:px-8 py-6">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
-            Comprehensive vs Third Party — Side by Side
+            Comprehensive vs Third Party, Side by Side
           </h2>
           <Card className="border border-[#d7e8ee] overflow-hidden">
             <CardContent className="p-0">
@@ -346,6 +307,46 @@ export default function ComprehensiveInsurancePage() {
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* By vehicle */}
+      <div className="px-4 md:px-8 py-6">
+        <div className="max-w-5xl mx-auto">
+          <Card className="border border-[#d7e8ee]">
+            <CardContent className="p-6 md:p-8">
+              <h2 className="text-xl font-bold text-[#1e3a5f] mb-2">
+                Comprehensive cover by vehicle
+              </h2>
+              <p className="text-sm text-[#334e68] leading-relaxed mb-4">
+                Wheelswise sells comprehensive cover for all four vehicle
+                classes. What drives the price, and what to check before you
+                buy, is different for each.
+              </p>
+              <ul className="grid sm:grid-cols-2 gap-2 text-sm">
+                {VEHICLE_COVERS.map((vehicle) => (
+                  <li key={vehicle.slug}>
+                    <Link
+                      href={`/motor-insurance/${vehicle.slug}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {vehicle.linkLabel}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-[#334e68] leading-relaxed mt-4">
+                Still deciding?{" "}
+                <Link
+                  href="/guides/comprehensive-vs-third-party"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Compare comprehensive and third-party cover
+                </Link>
+                .
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </div>
 

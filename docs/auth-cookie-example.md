@@ -46,7 +46,7 @@ app.post("/auth/login", (req, res) => {
 ## Notes and gotchas
 
 - If you need server components to read the token using `cookies()` it must be set as an HTTP cookie (not localStorage).
-- For local development on `http://localhost` set `secure: false` — secure cookies are ignored on insecure origins.
+- For local development on `http://localhost` set `secure: false` - secure cookies are ignored on insecure origins.
 - `SameSite` can block cookies in cross-site contexts; `lax` is generally safe for top-level navigations.
 - Ensure `name` matches your `ACCESS_TOKEN` constant exactly.
 - Use `httpOnly: true` to prevent client JS from reading the token.

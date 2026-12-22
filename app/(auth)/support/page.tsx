@@ -1,12 +1,13 @@
 import SupportForm from "@/components/auth/SupportForm";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
 
-export const metadata: Metadata = {
-  title: "Contact Support",
+export const metadata = pageMetadata({
+  title: "Contact Wheelswise | Customer Support",
+  absoluteTitle: true,
   description:
-    "Need help with your motor insurance? Submit a support request and our team will respond within 24 hours. Available for policy queries, claims guidance, payment issues, and more.",
-  alternates: { canonical: "/support" },
-};
+    "Call 0717 227 690 or 0735 446 177, email support@medgeninsurance.com, or send a request about a policy, a claim or an M-Pesa payment.",
+  path: "/support",
+});
 
 export default function SupportPage() {
   return (

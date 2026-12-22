@@ -1,13 +1,12 @@
 import TermsContent from "@/components/legal/TermsContent";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Privacy Policy & Legal Documents",
   description:
-    "Read the Wheelswise Privacy Policy, General Disclaimer, and Cookies Policy. Med-Gen Insurance Agency is committed to transparent data handling and regulatory compliance.",
-  alternates: { canonical: "/terms" },
-  robots: { index: false, follow: false },
-};
+    "The Wheelswise privacy policy, general disclaimer and cookies policy, published by Med-Gen Insurance Agency.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

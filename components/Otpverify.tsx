@@ -36,7 +36,7 @@ const SIGNUP_USER_ID_KEY = "__signup_user_id__";
 const SIGNUP_MSISDN_KEY = "__signup_msisdn__";
 const STANDALONE_SIGNUP_KEY = "__standalone_signup__";
 
-// Optional – tiny shake animation
+// Optional - tiny shake animation
 const shakeClass =
   "animate-[shake_0.3s_ease-in-out] @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}";
 

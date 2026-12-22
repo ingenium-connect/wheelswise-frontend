@@ -1,23 +1,15 @@
 import LandingMain from "@/components/LandingMain";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
+import { HOME_TITLE } from "@/utilities/site";
 
-export const metadata: Metadata = {
-  title: "Buy Motor Insurance Online in Kenya — Instant Quotes",
+export const metadata = pageMetadata({
+  title: HOME_TITLE,
+  absoluteTitle: true,
   description:
-    "Get instant motor insurance quotes from Kenya's top underwriters. Compare comprehensive and third party cover for private, commercial & PSV vehicles. Pay via M-Pesa and receive your certificate instantly.",
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: "Wheelswise — Buy Motor Insurance Online in Kenya",
-    description:
-      "Compare comprehensive and TPO motor insurance from IRA-licensed underwriters. Instant quotes, M-Pesa payment, instant certificate issuance.",
-    url: "/",
-  },
-};
+    "Compare motor insurance from licensed Kenyan insurers and pay with M-Pesa, then keep your car's service, inspection and renewal dates in one place.",
+  path: "/",
+});
 
 export default function Home() {
-  return (
-    <>
-      <LandingMain />
-    </>
-  );
+  return <LandingMain />;
 }

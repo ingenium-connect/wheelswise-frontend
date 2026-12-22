@@ -38,7 +38,7 @@ const NAIROBI = "Africa/Nairobi";
 
 export function formatServiceDate(value: string) {
   const date = new Date(value);
-  if (isNaN(date.getTime())) return "—";
+  if (isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
