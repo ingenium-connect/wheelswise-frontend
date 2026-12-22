@@ -134,7 +134,7 @@ const LandingMain: React.FC = () => {
               Wheelswise by Med-Gen Insurance
             </p>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight mb-5">
-              <HandwrittenText text="Insure your car. Keep it road-ready." />
+              <HandwrittenText text="Motor Insurance and Car care, Simplified." />
             </h1>
             <p className="text-white/70 text-base md:text-lg max-w-lg mb-8 leading-relaxed">
               Buy motor insurance in minutes, then keep your car&apos;s service
