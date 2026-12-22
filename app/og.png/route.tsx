@@ -39,10 +39,12 @@ export async function GET() {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ fontSize: 84, lineHeight: 1.1 }}>Insure your car.</div>
-        <div style={{ fontSize: 84, lineHeight: 1.1 }}>Keep it road-ready.</div>
-        <div style={{ fontSize: 34, marginTop: 28, color: "#b9d3e2" }}>
-          Motor insurance and car care in Kenya
+        <div style={{ fontSize: 80, lineHeight: 1.1 }}>Motor Insurance</div>
+        <div style={{ fontSize: 80, lineHeight: 1.1 }}>
+          and Car care, Simplified.
+        </div>
+        <div style={{ fontSize: 32, marginTop: 28, color: "#b9d3e2" }}>
+          {"Buy cover in minutes, then keep your car's dates in one place."}
         </div>
       </div>
 
