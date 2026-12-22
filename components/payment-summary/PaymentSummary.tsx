@@ -376,7 +376,7 @@ const PaymentSummary = () => {
       })
       .catch(() => {
         if (!active) return;
-        // On error let the user proceed — don't hard-block
+        // On error let the user proceed - don't hard-block
         setDoubleInsuranceStatus("clear");
       });
 
@@ -390,7 +390,7 @@ const PaymentSummary = () => {
   const underwriterName =
     motorSubType?.underwriter_product.underwriter_name ||
     motorSubType?.underwriter_product.underwriter?.name ||
-    "—";
+    "-";
   const coverLabel =
     cover === "COMPREHENSIVE" ? "Comprehensive" : "Third Party";
 
@@ -462,14 +462,14 @@ const PaymentSummary = () => {
                 <p className="text-xs text-slate-500 mb-0.5">Vehicle</p>
                 <div className="flex items-center gap-1.5 font-medium text-[#1e3a5f]">
                   <Car className="w-3.5 h-3.5 text-primary" />
-                  {vehicleDetails.vehicleNumber || "—"}
+                  {vehicleDetails.vehicleNumber || "-"}
                 </div>
               </div>
               <div>
                 <p className="text-xs text-slate-500 mb-0.5">Premium</p>
                 <p className="font-semibold text-[#1e3a5f]">
                   KES{" "}
-                  {oneTimePayment > 0 ? oneTimePayment.toLocaleString() : "—"}
+                  {oneTimePayment > 0 ? oneTimePayment.toLocaleString() : "-"}
                 </p>
               </div>
             </div>

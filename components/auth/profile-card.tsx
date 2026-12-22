@@ -97,7 +97,7 @@ export function AccountCard({ user }: Props) {
                       {field.label}
                     </p>
                     <p className="font-medium text-[#1e3a5f] text-sm break-all">
-                      {field.value || "—"}
+                      {field.value || "-"}
                     </p>
                   </div>
                 </div>

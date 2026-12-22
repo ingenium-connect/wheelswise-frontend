@@ -36,9 +36,9 @@ export const metadata: Metadata = {
 };
 
 function fmt(dateStr?: string | null) {
-  if (!dateStr) return "—";
+  if (!dateStr) return "-";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "—";
+  if (isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
@@ -47,11 +47,11 @@ function fmt(dateStr?: string | null) {
 }
 
 function fmtCurrency(amount?: number | null) {
-  if (amount == null || isNaN(amount)) return "—";
+  if (amount == null || isNaN(amount)) return "-";
   return `KES ${amount.toLocaleString("en-KE")}`;
 }
 
-function or(value: string | undefined | null, fallback = "—") {
+function or(value: string | undefined | null, fallback = "-") {
   return value?.trim() || fallback;
 }
 
@@ -179,7 +179,7 @@ export default async function VehicleDetailPage({
               value={
                 vehicle.seating_capacity
                   ? `${vehicle.seating_capacity} seats`
-                  : "—"
+                  : "-"
               }
             />
             {vehicle.tonnage != null && (
@@ -220,11 +220,11 @@ export default async function VehicleDetailPage({
               <Grid>
                 <Detail
                   label="Policy Number"
-                  value={policy.policy_number ?? "—"}
+                  value={policy.policy_number ?? "-"}
                 />
                 <Detail
                   label="Certificate Number"
-                  value={policy.certno ?? "—"}
+                  value={policy.certno ?? "-"}
                 />
                 <Detail
                   label="Coverage Type"
@@ -404,7 +404,7 @@ function Detail({
       <p
         className={`text-sm font-semibold break-words ${valueClass} ${mono ? "font-mono text-xs" : ""}`}
       >
-        {value?.trim() || "—"}
+        {value?.trim() || "-"}
       </p>
     </div>
   );

@@ -4,14 +4,14 @@ import { CoverTypesResponse } from "@/types/data";
 import { axiosServer } from "@/utilities/axios-server";
 import { COVER_TYPES_ENDPOINT } from "@/utilities/endpoints";
 import { isAxiosError } from "axios";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
 
-export const metadata: Metadata = {
-  title: "Choose Your Cover Type — Comprehensive or Third Party",
+export const metadata = pageMetadata({
+  title: "Get a Motor Insurance Quote",
   description:
-    "Select between comprehensive motor insurance and third party only (TPO) cover. Compare options and get an instant quote from IRA-licensed underwriters in Kenya.",
-  alternates: { canonical: "/cover-type" },
-};
+    "Choose comprehensive or third-party cover, pick your vehicle type and compare plans from licensed Kenyan insurers. Pay with M-Pesa.",
+  path: "/cover-type",
+});
 
 export const dynamic = "force-dynamic";
 

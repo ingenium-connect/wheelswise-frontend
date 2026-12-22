@@ -74,7 +74,7 @@ const DashboardBanner = ({
                     {stat.icon}
                   </div>
                   <p className="text-3xl font-bold text-[#1e3a5f]">
-                    {stat.value ?? "—"}
+                    {stat.value ?? "-"}
                   </p>
                   <p className="text-xs text-muted-foreground">{stat.label}</p>
                 </CardContent>

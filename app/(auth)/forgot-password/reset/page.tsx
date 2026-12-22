@@ -75,7 +75,7 @@ function ResetPinForm() {
       forgetResetCode();
 
       toast.success("PIN reset successfully. Please log in with your new PIN.");
-      // Always sign out — the backend invalidates the existing token on PIN reset.
+      // Always sign out - the backend invalidates the existing token on PIN reset.
       // If still logged in, hit the logout endpoint to clear the server cookie first.
       if (isLoggedIn) {
         await fetch("/api/logout").catch(() => null);

@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Wheelswise — a motor insurance web app for the Kenyan market (sold under the "Med-Gen Insurance" brand). Users compare and buy **Comprehensive** or **Third Party (TPO)** cover for private, commercial, and PSV vehicles, then pay (M-Pesa / card). Next.js 15 App Router + TypeScript + Tailwind v4.
+Wheelswise - a motor insurance web app for the Kenyan market (sold under the "Med-Gen Insurance" brand). Users compare and buy **Comprehensive** or **Third Party (TPO)** cover for private, commercial, and PSV vehicles, then pay (M-Pesa / card). Next.js 15 App Router + TypeScript + Tailwind v4.
 
 ## Commands
 
-Package manager is **pnpm** (enforced via `packageManager` field — do not use npm/yarn).
+Package manager is **pnpm** (enforced via `packageManager` field - do not use npm/yarn).
 
 ```bash
 pnpm dev            # dev server (Next.js + Turbopack)
@@ -19,15 +19,15 @@ pnpm format         # prettier --write
 pnpm format:check   # prettier --check
 ```
 
-There is **no test framework configured** — no test runner, no test files. Do not assume `pnpm test` exists.
+There is **no test framework configured** - no test runner, no test files. Do not assume `pnpm test` exists.
 
-Requires `NEXT_PUBLIC_API_BASE_URL` (backend API base, no version suffix — endpoints in `utilities/endpoints.ts` are appended to it). Set it in `.env.local`.
+Requires `NEXT_PUBLIC_API_BASE_URL` (backend API base, no version suffix - endpoints in `utilities/endpoints.ts` are appended to it). Set it in `.env.local`.
 
 ## Architecture
 
 ### The insurance purchase funnel is the core of the app
 
-A linear, multi-step quote-and-buy flow. Each step is its own page under the `app/(vehicle-policy)/` route group, and progress is tracked by `coverStep` (a number) in `useInsuranceStore`. The route group's `layout.tsx` is a pass-through — **step gating/progress lives in the page components and the store, not the layout.** Order:
+A linear, multi-step quote-and-buy flow. Each step is its own page under the `app/(vehicle-policy)/` route group, and progress is tracked by `coverStep` (a number) in `useInsuranceStore`. The route group's `layout.tsx` is a pass-through - **step gating/progress lives in the page components and the store, not the layout.** Order:
 
 `/cover-type` → `/motor-type/[product_type]` → `/vehicle-value` → `/motor-subtype` → `/vehicle-details` → `/personal-details` → `/signup` → `/otp-verify` → `/dashboard` (→ `/dashboard/payment-method` → `/dashboard/payment-summary`).
 
@@ -44,7 +44,7 @@ All under `stores/`, all use `persist` middleware → localStorage. The localSto
 | `usePersonalDetailsStore` | `personal-details-store` | first/last name, phone, email, id, KRA pin (`resetPersonalDetails()`) |
 | `useUserStore` | `user-profile-store` | authenticated `UserProfile` (`resetProfile()`) |
 
-These keys are duplicated as string literals in `utilities/axios-client.ts` (`forceLogout`) and `components/auth/ClearClientState.tsx` for state-wipe — **if you add/rename a persisted store, update both of those lists too.**
+These keys are duplicated as string literals in `utilities/axios-client.ts` (`forceLogout`) and `components/auth/ClearClientState.tsx` for state-wipe - **if you add/rename a persisted store, update both of those lists too.**
 
 ### Surviving a reload (page drafts)
 
@@ -55,7 +55,7 @@ Mobile browsers reload the page when the customer toggles "Desktop site" (pull-t
 
 ### Auth & token lifecycle
 
-Cookie names are centralized in `utilities/constants.ts` — never hardcode them. Two-token model, and both cookies are only ever written through the helpers in `utilities/auth-cookies.ts`:
+Cookie names are centralized in `utilities/constants.ts` - never hardcode them. Two-token model, and both cookies are only ever written through the helpers in `utilities/auth-cookies.ts`:
 
 - **`__server_token__`** (access token): `httpOnly: false` so client JS can read it for `Authorization` headers via `nookies`. Lasts as long as the token (its JWT `exp`; 15 min if it isn't a JWT).
 - **`__refresh_token__`**: `httpOnly: true`, 30 days, rewritten on every refresh (so a sliding 30 days). Always written server-side; page scripts can never read it.
@@ -77,24 +77,33 @@ Cookie names are centralized in `utilities/constants.ts` — never hardcode them
 
 ### API layer: server helpers vs. client axios
 
-- **Server-side data access** uses `fetch` wrappers in `utilities/api.ts`, called from Server Components / route handlers / server actions. Note the error contract: `apiHandler`/`postHandler` **throw**, but the public `getData()` / `postData()` wrappers **swallow errors and return `{ results: [] }` / `{}`** — callers of those won't see failures, so check which you're using.
+- **Server-side data access** uses `fetch` wrappers in `utilities/api.ts`, called from Server Components / route handlers / server actions. Note the error contract: `apiHandler`/`postHandler` **throw**, but the public `getData()` / `postData()` wrappers **swallow errors and return `{ results: [] }` / `{}`** - callers of those won't see failures, so check which you're using.
 - **Client-side requests** use the two axios instances in `utilities/axios-client.ts`: `axiosClient` (public/unauthenticated) and `axiosAuthClient` (injects the token from the cookie + does the refresh dance; don't pass a token captured at render instead). `utilities/axios-server.ts` is a bare instance for server use.
 - **Next route handlers** under `app/api/*` exist mainly to set/clear `httpOnly` cookies the client can't (`/api/signup`, `/api/refresh`, `/api/logout`, `/api/vehicle/new`) and to proxy (`/api/pdf-proxy`, `/api/double-insurance`). **Server Actions** live in `app/actions/*` (e.g. `otp.ts`, `link-policy.ts`, `session.ts`).
 
-All API endpoint paths live in `utilities/endpoints.ts` — add new ones there rather than inlining.
+All API endpoint paths live in `utilities/endpoints.ts` - add new ones there rather than inlining.
 
 ### Routing & SEO
 
 Two distinct surfaces share `app/`:
 1. **The app**: `(vehicle-policy)/` funnel + `(auth)/` (login, signup, otp, forgot-password, dashboard, support). Route groups `(...)` are organizational only.
-2. **Marketing/SEO pages** at the root: `about`, `faqs`, `guides/[slug]`, `motor-insurance/[location]`, `comprehensive-insurance`, `third-party-insurance`, `terms`. These pair with `app/sitemap.ts`, `app/robots.ts`, `app/manifest.ts`, rich `metadata` in `app/layout.tsx`, and `components/seo/GlobalJsonLd`. When adding public pages, keep sitemap/robots and JSON-LD in mind.
+2. **Marketing/SEO pages** at the root: `about`, `faqs`, `guides/[slug]`, `motor-insurance` (+ `motor-insurance/[vehicle]`: private-car, commercial-vehicle, psv, motorbike), `comprehensive-insurance`, `third-party-insurance`, `car-tools`, `terms`.
+
+**SEO rules (the site is `https://wheelswise.medgeninsurance.com`):**
+- The address, brand names and contact details live only in `utilities/site.ts` (`SITE_URL` falls back to the production host; `NEXT_PUBLIC_SITE_URL` overrides it for staging). Never hard-code the host.
+- Every public page exports `metadata = pageMetadata({ title, description, path })` from `utilities/seo.ts`. Next.js merges metadata shallowly, so a page that sets its own `openGraph` or `alternates` by hand loses the layout's share image or inherits a wrong canonical. The root layout deliberately has **no** canonical. Pages that must stay out of search set `robots: { index: false }` (the funnel steps, dashboard, OTP and PIN reset already do).
+- Structured data goes through `components/seo/JsonLd` with the builders in `utilities/seo.ts`. `GlobalJsonLd` (root layout) emits the Organization, operator (Med-Gen) and WebSite nodes; the WebSite `alternateName` list is what Google may show as the site name, so never put misspellings there.
+- Page copy for guides, vehicle pages and FAQs lives in `content/` (`guides.ts`, `vehicle-cover.ts`, `faqs.tsx`). The sitemap, the index pages and the FAQ structured data are built from those lists, so adding an entry there is enough. A guide's `updated` date is the last change to what it says (it feeds `dateModified` and the sitemap's `lastmod`).
+- New public page: add its path to `PAGES` in `app/sitemap.ts`. A private path that shouldn't even be crawled goes in `app/robots.ts` (never block `/_next/`: Google needs the CSS, JS and images there).
+- The share image is `app/og.png/route.tsx` (rendered at build time); icons are `app/favicon.ico`, `app/icon.svg`, `app/icon.png`, `app/apple-icon.png`, built from the wheel mark in `public/logo.svg`.
+- The old town pages (`/motor-insurance/nairobi` etc.) 308-redirect to `/motor-insurance` (`next.config.ts`).
 
 ## Conventions
 
 - **Path aliases** (`tsconfig.json`): `@/*` (root), plus `@components/*`, `@utilities/*`, `@types/*`, `@public/*`. shadcn aliases components to `@/components`, utils to `@/lib/utils`.
 - **UI**: shadcn/ui (new-york style, neutral base) in `components/ui/`; feature components grouped by domain folder. Custom `Field*` primitives in `components/ui/field.tsx`. Icons from `lucide-react`. `cn()` from `lib/utils.ts`. Brand color `#397397`.
 - **Forms**: React Hook Form + Zod; shared schemas/validators in `utilities/validation-schemas.ts`.
-- **Tailwind v4** via PostCSS (`@tailwindcss/postcss`) — no `tailwind.config.js`; tokens are in `app/globals.css`. `tw-animate-css` for animations.
+- **Tailwind v4** via PostCSS (`@tailwindcss/postcss`) - no `tailwind.config.js`; tokens are in `app/globals.css`. `tw-animate-css` for animations.
 - **Shared types** live in `types/data.d.ts`.
 - **Toasts**: `sonner` (`<Toaster>` mounted in root layout, top-center). Top progress bar: `nextjs-toploader`.
-- **Do not auto-commit** — make changes and let the user review/commit.
+- **Do not auto-commit** - make changes and let the user review/commit.

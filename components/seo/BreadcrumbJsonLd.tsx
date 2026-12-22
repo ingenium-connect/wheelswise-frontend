@@ -1,31 +1,7 @@
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://motor.medgeninsurance.com";
+import JsonLd from "./JsonLd";
+import { breadcrumbList, type Crumb } from "@/utilities/seo";
 
-type BreadcrumbItem = {
-  name: string;
-  href: string;
-};
-
-export default function BreadcrumbJsonLd({
-  items,
-}: {
-  items: BreadcrumbItem[];
-}) {
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: item.name,
-      item: `${BASE_URL}${item.href}`,
-    })),
-  };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-    />
-  );
+/** The page's breadcrumb trail, for search results. */
+export default function BreadcrumbJsonLd({ items }: { items: Crumb[] }) {
+  return <JsonLd data={breadcrumbList(items)} />;
 }

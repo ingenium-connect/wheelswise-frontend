@@ -533,7 +533,7 @@ export type vehicleSearchResponseType = {
  * What the backend says about extending a policy's cover after its valuation.
  *
  * `can_pay` gates the button. When it is false, `reason` is written for the customer
- * to read — the panel still renders, it just explains itself instead of offering to
+ * to read - the panel still renders, it just explains itself instead of offering to
  * take money.
  */
 export type CoverExtensionQuote = {

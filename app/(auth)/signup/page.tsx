@@ -1,7 +1,7 @@
 import Signup from "@/components/auth/SignUp";
 import StandaloneSignup from "@/components/auth/standalone-signup/SignupForm";
 import FlowStepHeader from "@/components/layout/FlowStepHeader";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/utilities/seo";
 
 type SearchParams = {
   product_type?: string;
@@ -12,12 +12,12 @@ interface PageProps {
   searchParams: Promise<SearchParams>;
 }
 
-export const metadata: Metadata = {
-  title: "Create Your Account — Get Insured in Minutes",
+export const metadata = pageMetadata({
+  title: "Create Your Account",
   description:
-    "Create a free Wheelswise account to purchase motor insurance online in Kenya. Comprehensive and TPO cover. Pay via M-Pesa.",
-  alternates: { canonical: "/signup" },
-};
+    "Create a free Wheelswise account to buy motor insurance in Kenya, pay with M-Pesa and see when your cover, service or licence is due.",
+  path: "/signup",
+});
 
 export default async function Page({ searchParams }: PageProps) {
   const params = await searchParams;

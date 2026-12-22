@@ -1,65 +1,35 @@
 import {
   Shield,
   ShieldAlert,
-  Car,
-  Truck,
-  Bus,
   CheckCircle2,
   Zap,
   Clock,
   CreditCard,
   Award,
+  MapPin,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Metadata } from "next";
 import BreadcrumbJsonLd from "@/components/seo/BreadcrumbJsonLd";
+import JsonLd from "@/components/seo/JsonLd";
+import { VEHICLE_COVERS } from "@/content/vehicle-cover";
+import { insuranceService, pageMetadata } from "@/utilities/seo";
+import { CONTACT } from "@/utilities/site";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://motor.medgeninsurance.com";
-
-export const metadata: Metadata = {
-  title: "Motor Insurance Kenya — Compare & Buy Online",
+export const metadata = pageMetadata({
+  title: "Motor Insurance in Kenya: Compare & Buy Online",
   description:
-    "Get the best motor insurance in Kenya. Compare comprehensive and third party (TPO) cover from IRA-licensed underwriters. Instant quotes, M-Pesa payment, instant certificate issuance.",
-  alternates: { canonical: "/motor-insurance" },
-  openGraph: {
-    title: "Motor Insurance Kenya — Wheelswise",
-    description:
-      "Compare and buy motor insurance online in Kenya. Comprehensive and TPO cover for private, commercial & PSV vehicles.",
-    url: "/motor-insurance",
-  },
-};
+    "Compare comprehensive and third-party motor insurance for private cars, commercial vehicles, PSVs and motorbikes. Pay with M-Pesa and download your certificate.",
+  path: "/motor-insurance",
+});
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Service",
-  name: "Motor Insurance Kenya",
-  serviceType: "Motor Vehicle Insurance",
-  provider: {
-    "@type": "InsuranceAgency",
-    name: "Med-Gen Insurance Agency",
-    url: BASE_URL,
-  },
-  areaServed: { "@type": "Country", name: "Kenya" },
+const serviceJsonLd = insuranceService({
+  name: "Motor insurance in Kenya",
   description:
-    "Comprehensive and third party motor vehicle insurance in Kenya. Compare quotes from IRA-licensed underwriters.",
-  offers: [
-    {
-      "@type": "Offer",
-      name: "Comprehensive Motor Insurance",
-      description:
-        "Full coverage including own damage, theft, fire, and third-party liability",
-    },
-    {
-      "@type": "Offer",
-      name: "Third Party Only (TPO) Insurance",
-      description:
-        "Minimum legal cover — third party bodily injury and property damage",
-    },
-  ],
-};
+    "Comprehensive and third-party motor insurance for private cars, commercial vehicles, PSVs and motorbikes in Kenya, from IRA-licensed underwriters.",
+  path: "/motor-insurance",
+});
 
 const comprehensiveBenefits = [
   "Own damage from accidents",
@@ -74,24 +44,6 @@ const tpoBenefits = [
   "Third-party property damage",
   "Legal compliance",
   "Affordable premiums",
-];
-
-const vehicleTypes = [
-  {
-    icon: Car,
-    title: "Private Vehicles",
-    desc: "Private passenger cars, hatchbacks, saloons, SUVs",
-  },
-  {
-    icon: Truck,
-    title: "Commercial Vehicles",
-    desc: "Light and heavy commercial vehicles, pick-ups, lorries",
-  },
-  {
-    icon: Bus,
-    title: "Public Service Vehicles",
-    desc: "Public service vehicles, matatus, buses, taxis",
-  },
 ];
 
 const features = [
@@ -120,14 +72,11 @@ const features = [
 export default function MotorInsurancePage() {
   return (
     <div className="bg-[#f0f6f9] flex-1">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={serviceJsonLd} />
       <BreadcrumbJsonLd
         items={[
-          { name: "Home", href: "/" },
-          { name: "Motor Insurance", href: "/motor-insurance" },
+          { name: "Home", path: "/" },
+          { name: "Motor Insurance", path: "/motor-insurance" },
         ]}
       />
 
@@ -173,7 +122,7 @@ export default function MotorInsurancePage() {
               <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                 The most complete protection for your vehicle. Covers your own
                 vehicle damage from accidents, fire, theft, and natural
-                disasters — plus full third-party liability. Ideal for newer
+                disasters, plus full third-party liability. Ideal for newer
                 vehicles and higher-value cars.
               </p>
               <ul className="space-y-2 mb-6">
@@ -203,7 +152,7 @@ export default function MotorInsurancePage() {
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                 Kenya&apos;s minimum legal insurance requirement. Covers your
-                liability to third parties — bodily injury and property damage
+                liability to third parties: bodily injury and property damage
                 you cause to others. The most affordable option for older or
                 lower-value vehicles.
               </p>
@@ -229,23 +178,28 @@ export default function MotorInsurancePage() {
           <h2 className="text-2xl font-bold text-[#1e3a5f] mb-6">
             Vehicles We Cover
           </h2>
-          <div className="grid sm:grid-cols-3 gap-4">
-            {vehicleTypes.map((vt) => {
-              const Icon = vt.icon;
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {VEHICLE_COVERS.map((vehicle) => {
+              const Icon = vehicle.icon;
               return (
-                <Card key={vt.title} className="border border-[#d7e8ee]">
-                  <CardContent className="p-5">
-                    <div className="flex items-center gap-3 mb-3">
-                      <Icon className="w-5 h-5 text-primary shrink-0" />
-                      <h3 className="text-sm font-bold text-[#1e3a5f]">
-                        {vt.title}
-                      </h3>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {vt.desc}
-                    </p>
-                  </CardContent>
-                </Card>
+                <Link
+                  key={vehicle.slug}
+                  href={`/motor-insurance/${vehicle.slug}`}
+                  className="group rounded-xl border border-[#d7e8ee] bg-white p-5 transition-colors hover:border-primary"
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <Icon className="w-5 h-5 text-primary shrink-0" />
+                    <h3 className="text-sm font-bold text-[#1e3a5f]">
+                      {vehicle.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {vehicle.examples}
+                  </p>
+                  <p className="mt-3 text-xs font-semibold text-primary group-hover:underline underline-offset-4">
+                    {vehicle.linkLabel}
+                  </p>
+                </Link>
               );
             })}
           </div>
@@ -279,6 +233,36 @@ export default function MotorInsurancePage() {
         </div>
       </div>
 
+      {/* Anywhere in Kenya */}
+      <div className="px-4 md:px-8 py-6">
+        <div className="max-w-5xl mx-auto">
+          <Card className="border border-[#d7e8ee]">
+            <CardContent className="p-6 md:p-8 flex items-start gap-4">
+              <MapPin className="w-5 h-5 text-primary shrink-0 mt-1" />
+              <div>
+                <h2 className="text-xl font-bold text-[#1e3a5f] mb-2">
+                  Cover anywhere in Kenya
+                </h2>
+                <p className="text-sm text-[#334e68] leading-relaxed">
+                  Wheelswise works the same wherever you are. A motorist in
+                  Kisumu or Kitale gets a quote, pays with M-Pesa and downloads
+                  the certificate exactly as someone in Nairobi does. If
+                  you&apos;d rather talk to a person, call{" "}
+                  <a
+                    href={`tel:${CONTACT.phones[0].tel}`}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {CONTACT.phones[0].display}
+                  </a>{" "}
+                  or visit our office at {CONTACT.address.street},{" "}
+                  {CONTACT.address.locality}.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
       {/* Bottom CTA */}
       <div className="px-4 md:px-8 py-6 pb-10">
         <div className="max-w-5xl mx-auto">
@@ -288,7 +272,7 @@ export default function MotorInsurancePage() {
             </h2>
             <p className="text-white/70 text-sm mb-6 max-w-md mx-auto">
               Get a personalised motor insurance quote in under 2 minutes. No
-              agents, no paperwork — just simple, fast coverage.
+              agents, no paperwork: just simple, fast cover.
             </p>
             <Button
               asChild

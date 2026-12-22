@@ -189,8 +189,8 @@ function PrivacyPolicy() {
       <Prose>
         In compliance with the Proceeds of Crime and Anti-Money Laundering Act
         (POCAMLA) and applicable KYC regulations, users are required to submit
-        valid identity verification documents — including a government-issued
-        National ID or Passport and a KRA PIN Certificate — within{" "}
+        valid identity verification documents - including a government-issued
+        National ID or Passport and a KRA PIN Certificate - within{" "}
         <strong>48 hours</strong> of account registration or upon request by
         Med-Gen. Failure to comply within the stipulated timeframe may result in
         suspension of account access, cancellation of pending policy

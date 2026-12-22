@@ -136,8 +136,8 @@ export const PolicyCard = ({ policy }: Props) => {
           ? "bg-emerald-500"
           : "bg-amber-400";
 
-  const policyNumberDisplay = policy.policy_number ?? "—";
-  const certDisplay = policy.certno ?? "—";
+  const policyNumberDisplay = policy.policy_number ?? "-";
+  const certDisplay = policy.certno ?? "-";
   const phoneNumber = useUserStore((s) => s.profile?.msisdn);
 
   async function handleCompletePayment() {
@@ -204,7 +204,7 @@ export const PolicyCard = ({ policy }: Props) => {
               </span>
             </div>
 
-            {/* Row 2: status badges + action buttons — all wrap freely */}
+            {/* Row 2: status badges + action buttons - all wrap freely */}
             <div className="flex flex-wrap items-center gap-2">
               {statusBadge}
               {isPendingPayment && (
@@ -254,7 +254,7 @@ export const PolicyCard = ({ policy }: Props) => {
               value={`KES ${policy.premium.toLocaleString()}`}
             />
 
-            {/* Start date — editable */}
+            {/* Start date - editable */}
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">Start date</p>
               <div className="flex items-center gap-1.5">
@@ -310,11 +310,11 @@ export const PolicyCard = ({ policy }: Props) => {
                 value={
                   policy.end_date
                     ? new Date(policy.end_date).toDateString()
-                    : "—"
+                    : "-"
                 }
                 sub={
                   daysRemaining == null
-                    ? "—"
+                    ? "-"
                     : isExpired
                       ? "Expired"
                       : `${daysRemaining} days remaining`

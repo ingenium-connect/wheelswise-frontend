@@ -16,7 +16,7 @@ import { coverExtensionEndpoint } from "@/utilities/endpoints";
 import type { CoverExtensionQuote } from "@/types/data";
 
 function fmtCurrency(amount?: number | null) {
-  if (amount == null || isNaN(amount)) return "—";
+  if (amount == null || isNaN(amount)) return "-";
   return `KES ${amount.toLocaleString("en-KE")}`;
 }
 
@@ -38,8 +38,8 @@ function fmtDate(value?: string) {
  * Once the vehicle is valued the premium is re-rated, and paying the difference buys
  * the remaining eleven months. This is where the customer does that.
  *
- * The backend decides whether they may — there are a dozen reasons they might not, from
- * an unfinished valuation to an underwriter that is not accepting payments right now —
+ * The backend decides whether they may - there are a dozen reasons they might not, from
+ * an unfinished valuation to an underwriter that is not accepting payments right now -
  * so this never works that out for itself. It asks, and shows what it is told.
  */
 export function CoverExtensionPanel({ policyId }: { policyId: string }) {
@@ -86,7 +86,7 @@ export function CoverExtensionPanel({ policyId }: { policyId: string }) {
     }
   }
 
-  // A policy that cannot be extended is the common case, not a fault — most of the time
+  // A policy that cannot be extended is the common case, not a fault - most of the time
   // the valuation simply is not finished. Nothing is drawn for it.
   if (loading) {
     return (

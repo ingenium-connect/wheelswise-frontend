@@ -66,7 +66,7 @@ export default async function Page() {
       <StoreUserClient user={user} />
       <StorePersonalDetailsClient user={user} />
 
-      <DashboardHeader title={user.name ?? "—"} />
+      <DashboardHeader title={user.name ?? "-"} />
 
       <div className="bg-[#f0f6f9] flex-1 px-4 md:px-8 py-6">
         <div className="max-w-7xl mx-auto">

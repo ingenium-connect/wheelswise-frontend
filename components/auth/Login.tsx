@@ -161,7 +161,7 @@ const Login: React.FC = () => {
         <Card className="border border-[#d7e8ee] overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl text-[#1e3a5f]">
-              Welcome Back
+              <h1>Welcome Back</h1>
             </CardTitle>
             <CardDescription>
               Login to continue managing your motor insurance.
