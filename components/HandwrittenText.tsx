@@ -2,6 +2,10 @@ import type { CSSProperties } from "react";
 
 type Props = {
   text: string;
+  // A part of the text to set apart (its last occurrence), such as one word of
+  // a heading, and the classes that do it, such as a text colour.
+  highlight?: string;
+  highlightClassName?: string;
   // Wait before the first letter is drawn.
   startDelayMs?: number;
   // Time between letters.
@@ -19,12 +23,26 @@ type Props = {
 // below it shifts, and people who ask for reduced motion just see the text.
 export function HandwrittenText({
   text,
+  highlight,
+  highlightClassName,
   startDelayMs = 250,
   stepMs = 85,
   strokeMs = 140,
   pauseMs = 350,
 }: Props) {
   const chars = Array.from(text);
+
+  // Where the highlighted part starts, counted in letters as `chars` is.
+  const mark = highlight ? Array.from(highlight) : [];
+  let markStart = -1;
+  for (let i = chars.length - mark.length; mark.length && i >= 0; i--) {
+    if (mark.every((char, j) => chars[i + j] === char)) {
+      markStart = i;
+      break;
+    }
+  }
+  const isMarked = (i: number) =>
+    markStart >= 0 && i >= markStart && i < markStart + mark.length;
 
   let at = startDelayMs;
   const delays = chars.map((char) => {
@@ -40,7 +58,11 @@ export function HandwrittenText({
         {chars.map((char, i) => (
           <span
             key={i}
-            className="handwriting-char"
+            className={
+              isMarked(i) && highlightClassName
+                ? `handwriting-char ${highlightClassName}`
+                : "handwriting-char"
+            }
             style={
               {
                 "--write-delay": `${delays[i]}ms`,

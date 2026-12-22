@@ -40,8 +40,9 @@ export async function GET() {
 
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ fontSize: 80, lineHeight: 1.1 }}>Motor Insurance</div>
-        <div style={{ fontSize: 80, lineHeight: 1.1 }}>
-          and Car care, Simplified.
+        <div style={{ display: "flex", fontSize: 80, lineHeight: 1.1 }}>
+          <span>{"and Car care,\u00a0"}</span>
+          <span style={{ color: "#8bbfd8" }}>Simplified.</span>
         </div>
         <div style={{ fontSize: 32, marginTop: 28, color: "#b9d3e2" }}>
           {"Buy cover in minutes, then keep your car's dates in one place."}
