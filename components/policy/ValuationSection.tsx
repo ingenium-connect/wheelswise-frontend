@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ValuersList } from "./ValuersList";
+import { CoverExtensionPanel } from "./CoverExtensionPanel";
 
 type ValuationStatus =
   | "AWAITING_VALUATION"
@@ -51,7 +52,7 @@ const STATUS_META: Record<
   UNDER_REVIEW: {
     label: "Under Review",
     description:
-      "The valuer is currently reviewing your vehicle details. You will be notified once complete.",
+      "Your vehicle has been valued and your premium updated for the rest of the year.",
     icon: Eye,
     cardClass: "bg-blue-50 border-blue-200",
     iconClass: "bg-blue-100 border-blue-200 text-blue-600",
@@ -89,15 +90,17 @@ export function ValuationSection({
   const meta = STATUS_META[valuationStatus];
   const Icon = meta.icon;
   const isAwaiting = valuationStatus === "AWAITING_VALUATION";
+  // UNDER_REVIEW is the state a valuation figure has been applied in: the premium has
+  // been re-rated and the difference is owed. It is the only state the balance can be
+  // paid off from, which is why the panel is bound to it rather than shown always.
+  const isAwaitingBalance = valuationStatus === "UNDER_REVIEW";
 
   return (
     <>
-      <div className="bg-white rounded-2xl border border-[#d7e8ee] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden">
         {/* Section header */}
         <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#d7e8ee]">
-          <div className="p-1.5 bg-primary/10 rounded-lg">
-            <ClipboardCheck className="w-4 h-4 text-primary" />
-          </div>
+          <ClipboardCheck className="w-4 h-4 text-primary shrink-0" />
           <h2 className="font-semibold text-[#1e3a5f] text-sm">
             Vehicle Valuation
           </h2>
@@ -134,6 +137,7 @@ export function ValuationSection({
                   Select a Valuer
                 </Button>
               )}
+              {isAwaitingBalance && <CoverExtensionPanel policyId={policyId} />}
             </div>
           </div>
         </div>

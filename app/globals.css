@@ -123,3 +123,32 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Pen-writing effect for components/HandwrittenText.tsx. Each letter sits
+   behind a clip that sweeps from left to right at its own delay, so the line
+   looks written rather than typed. At the end the clip is dropped entirely so
+   script flourishes that overhang a letter's box are never cut off. */
+@keyframes handwriting-draw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  99.9% {
+    clip-path: inset(-100% -100% -100% -100%);
+  }
+  100% {
+    clip-path: none;
+  }
+}
+
+@layer components {
+  .handwriting-char {
+    animation: handwriting-draw var(--write-duration) ease-out
+      var(--write-delay) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .handwriting-char {
+      animation: none;
+    }
+  }
+}

@@ -1,14 +1,38 @@
-"use client";
-
 import React from "react";
-import {
-  FaFacebookF,
-  FaXTwitter,
-  FaInstagram,
-  FaLinkedinIn,
-} from "react-icons/fa6";
+import { FaInstagram, FaTiktok, FaXTwitter } from "react-icons/fa6";
 import Link from "next/link";
-import { Phone, Mail, MapPin, Shield } from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
+import { CONTACT, OPERATOR, SOCIAL_PROFILES } from "@/utilities/site";
+
+const SOCIAL_ICONS: Record<
+  (typeof SOCIAL_PROFILES)[number]["network"],
+  React.ReactNode
+> = {
+  Instagram: <FaInstagram size={15} />,
+  TikTok: <FaTiktok size={15} />,
+  X: <FaXTwitter size={15} />,
+};
+
+const COMPANY_LINKS = [
+  { label: "About Us", href: "/about" },
+  { label: "Car Tools", href: "/car-tools" },
+  { label: "Insurance Guides", href: "/guides" },
+  { label: "FAQs", href: "/faqs" },
+  { label: "Support", href: "/support" },
+  { label: "Privacy Policy", href: "/terms" },
+  { label: "Disclaimer", href: "/terms" },
+];
+
+const PRODUCT_LINKS = [
+  { label: "Motor Insurance", href: "/motor-insurance" },
+  { label: "Comprehensive Cover", href: "/comprehensive-insurance" },
+  { label: "Third Party Only (TPO)", href: "/third-party-insurance" },
+  { label: "Private Cars", href: "/motor-insurance/private-car" },
+  { label: "Commercial Vehicles", href: "/motor-insurance/commercial-vehicle" },
+  { label: "PSVs", href: "/motor-insurance/psv" },
+  { label: "Motorbikes", href: "/motor-insurance/motorbike" },
+  { label: "Get a Quote", href: "/cover-type" },
+];
 
 const Footer: React.FC = () => {
   return (
@@ -18,42 +42,25 @@ const Footer: React.FC = () => {
         <div className="max-w-6xl mx-auto grid md:grid-cols-4 gap-10">
           {/* Brand column */}
           <div className="md:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 bg-white/10 rounded-lg">
-                <Shield className="w-4 h-4 text-[#8bbfd8]" />
-              </div>
-              <span className="font-bold text-lg tracking-tight">
-                Wheelswise
-              </span>
-            </div>
+            <p className="font-bold text-lg mb-3">Wheelswise</p>
             <p className="text-white/60 text-sm leading-relaxed mb-5">
               Kenya&apos;s digital motor insurance platform. Fast, transparent,
               and convenient.
             </p>
+            <p className="text-white/50 text-xs mb-2">
+              Follow {OPERATOR.shortName}
+            </p>
             <div className="flex gap-3">
-              {[
-                {
-                  href: "https://facebook.com",
-                  icon: <FaFacebookF size={15} />,
-                },
-                { href: "https://twitter.com", icon: <FaXTwitter size={15} /> },
-                {
-                  href: "https://instagram.com",
-                  icon: <FaInstagram size={15} />,
-                },
-                {
-                  href: "https://linkedin.com",
-                  icon: <FaLinkedinIn size={15} />,
-                },
-              ].map(({ href, icon }) => (
+              {SOCIAL_PROFILES.map(({ network, url }) => (
                 <a
-                  key={href}
-                  href={href}
+                  key={network}
+                  href={url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${OPERATOR.shortName} on ${network}`}
                   className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-[#397397] transition-colors"
                 >
-                  {icon}
+                  {SOCIAL_ICONS[network]}
                 </a>
               ))}
             </div>
@@ -61,17 +68,9 @@ const Footer: React.FC = () => {
 
           {/* Company links */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Company
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Company</h3>
             <ul className="space-y-2.5 text-sm">
-              {[
-                { label: "About Us", href: "/about" },
-                { label: "FAQs", href: "/faqs" },
-                { label: "Support", href: "/support" },
-                { label: "Privacy Policy", href: "/terms" },
-                { label: "Disclaimer", href: "/terms" },
-              ].map(({ label, href }) => (
+              {COMPANY_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     href={href}
@@ -86,23 +85,9 @@ const Footer: React.FC = () => {
 
           {/* Products */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Products
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Products</h3>
             <ul className="space-y-2.5 text-sm">
-              {[
-                { label: "Motor Insurance", href: "/motor-insurance" },
-                {
-                  label: "Comprehensive Cover",
-                  href: "/comprehensive-insurance",
-                },
-                {
-                  label: "Third Party Only (TPO)",
-                  href: "/third-party-insurance",
-                },
-                { label: "Insurance Guides", href: "/guides" },
-                { label: "Get a Quote", href: "/cover-type" },
-              ].map(({ label, href }) => (
+              {PRODUCT_LINKS.map(({ label, href }) => (
                 <li key={label}>
                   <Link
                     href={href}
@@ -117,34 +102,32 @@ const Footer: React.FC = () => {
 
           {/* Contact */}
           <div>
-            <h3 className="text-xs uppercase tracking-widest font-semibold text-white/50 mb-4">
-              Contact
-            </h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Contact</h3>
             <ul className="space-y-3 text-sm">
               <li>
                 <a
-                  href="tel:+254717227690"
+                  href={`tel:${CONTACT.phones[0].tel}`}
                   className="flex items-start gap-2.5 text-white/70 hover:text-white transition-colors"
                 >
                   <Phone className="w-4 h-4 shrink-0 mt-0.5 text-[#8bbfd8]" />
-                  0717 227 690 / 0735 446 177
+                  {CONTACT.phones.map((phone) => phone.display).join(" / ")}
                 </a>
               </li>
               <li>
                 <a
-                  href="mailto:support@medgeninsurance.com"
+                  href={`mailto:${CONTACT.email}`}
                   className="flex items-start gap-2.5 text-white/70 hover:text-white transition-colors"
                 >
                   <Mail className="w-4 h-4 shrink-0 mt-0.5 text-[#8bbfd8]" />
-                  support@medgeninsurance.com
+                  {CONTACT.email}
                 </a>
               </li>
               <li className="flex items-start gap-2.5 text-white/70">
                 <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#8bbfd8]" />
                 <span>
-                  Real Towers, Hospital Road, Upper Hill
+                  {CONTACT.address.street}
                   <br />
-                  Nairobi, Kenya
+                  {CONTACT.address.locality}, Kenya
                 </span>
               </li>
             </ul>

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { redirect, useRouter } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
+import { TERMS_VERSION } from "@/utilities/legal";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,12 +21,12 @@ import {
   vehiclePayload,
 } from "@/types/data";
 import axios, { isAxiosError } from "axios";
+import { useHydrated, usePageDraft } from "@/hooks/usePageDraft";
 
 const SIGNUP_USER_ID_KEY = "__signup_user_id__";
 const SIGNUP_MSISDN_KEY = "__signup_msisdn__";
 
 interface SignupForm {
-  msisdn: string;
   password: { value: string; valid: boolean };
   confirm_password: { value: string; valid: boolean };
 }
@@ -63,41 +64,59 @@ const Signup: React.FC<Props> = ({
   const { setProfile } = useUserStore();
 
   const router = useRouter();
+  // Read from the store as the page renders, not copied in when it opens: a
+  // reloaded page opens before the store has been read.
+  const msisdn =
+    (isCoOwned
+      ? personalDetails.secondary_user?.phoneNumber
+      : personalDetails.user.phoneNumber) ?? "";
+  // The passwords are never kept, so after a reload they are typed again.
   const [formData, setFormData] = useState<SignupForm>({
-    msisdn: isCoOwned
-      ? personalDetails.secondary_user
-        ? personalDetails.secondary_user.phoneNumber
-        : ""
-      : personalDetails.user.phoneNumber,
     password: { value: "", valid: true },
     confirm_password: { value: "", valid: true },
   });
   const [isLoading, setIsLoading] = useState(false);
   const [signupError, setSignupError] = useState("");
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [agreedToTerms, setAgreedToTerms, clearAgreedToTerms] = usePageDraft(
+    "signup:agreed-to-terms",
+    false,
+  );
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+
+  // The details entered on earlier steps are only known in the browser, so the
+  // check that they exist waits for the page to hydrate. Making it during the
+  // server render, which never has them, sent every reload of this page (such as
+  // switching "Desktop site" on a phone) to the home page.
+  const hydrated = useHydrated();
+  const hasPersonalDetails = Boolean(personalDetails.user.phoneNumber);
+  const sentBack = useRef(false);
+  useEffect(() => {
+    if (!hydrated || hasPersonalDetails || sentBack.current) return;
+    if (usePersonalDetailsStore.getState().personalDetails.user.phoneNumber) {
+      return;
+    }
+    sentBack.current = true;
+    toast.error("Personal details not found please fill them.");
+    router.replace("/#cover-types");
+  }, [hydrated, hasPersonalDetails, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     if (!Object.hasOwn(formData, name)) {
       return;
     }
-    if (name !== "msisdn") {
-      setFormData({
-        ...formData,
-        [name]: {
-          ...(formData[name as keyof SignupForm] as {
-            value: string;
-            valid: boolean;
-          }),
-          value: value,
-        },
-      });
-    } else {
-      setFormData({ ...formData, [name]: value });
-    }
+    setFormData({
+      ...formData,
+      [name]: {
+        ...(formData[name as keyof SignupForm] as {
+          value: string;
+          valid: boolean;
+        }),
+        value: value,
+      },
+    });
   };
 
   const validateFormInput = (fieldName: string, value?: string) => {
@@ -251,7 +270,7 @@ const Signup: React.FC<Props> = ({
         user: {
           first_name: personalDetails.user.firstName.trim(),
           last_name: personalDetails.user.lastName.trim(),
-          msisdn: formData.msisdn.trim(),
+          msisdn: msisdn.trim(),
           id_number: personalDetails.user.idNumber.trim(),
           email: personalDetails.user.email.trim(),
           kra_pin: personalDetails.user.kraPin.trim(),
@@ -317,6 +336,8 @@ const Signup: React.FC<Props> = ({
         ...(isCoOwned && {
           secondary_user: userDetailsPayload.secondary_user,
         }),
+        terms_accepted: agreedToTerms,
+        terms_version: TERMS_VERSION,
       };
 
       const finalVehiclePayload: FinalVehiclePayload = {
@@ -354,6 +375,7 @@ const Signup: React.FC<Props> = ({
         }
       }
 
+      clearAgreedToTerms();
       toast.success("Successfully registered!");
       router.push(
         `/otp-verify?product_type=${product_type}&motor_type=${motor_type}&from=signup`,
@@ -379,12 +401,8 @@ const Signup: React.FC<Props> = ({
   };
   return (
     <>
-      {personalDetails.user.phoneNumber ? (
-        <Card
-          className="border border-[#d7e8ee] shadow-sm overflow-hidden"
-          {...props}
-        >
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+      {hydrated && hasPersonalDetails ? (
+        <Card className="border border-[#d7e8ee] overflow-hidden" {...props}>
           <CardContent className="p-6">
             <form onSubmit={handleSignup} className="space-y-5">
               {signupError && (
@@ -459,14 +477,15 @@ const Signup: React.FC<Props> = ({
                   onChange={(e) => setAgreedToTerms(e.target.checked)}
                 />
                 <span>
-                  I have read and agreed to the{" "}
+                  I have read and agree to the{" "}
                   <Link
                     href="/terms"
                     className="text-primary font-medium hover:underline"
                     target="_blank"
                   >
-                    Privacy Policy, Disclaimer &amp; Cookies Policy
+                    Terms and Conditions
                   </Link>
+                  , including the Privacy Policy.
                 </span>
               </label>
 
@@ -491,12 +510,7 @@ const Signup: React.FC<Props> = ({
             </form>
           </CardContent>
         </Card>
-      ) : (
-        <>
-          {toast.error("Personal details not found please fill them.") &&
-            redirect("/#cover-types")}
-        </>
-      )}
+      ) : null}
     </>
   );
 };

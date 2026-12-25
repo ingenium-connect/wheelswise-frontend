@@ -18,7 +18,9 @@ export default async function Page({
   const motor_type = params?.motor_type || "PRIVATE";
   const product_type = params.product_type || "COMPREHENSIVE";
 
-  const step = product_type === "COMPREHENSIVE" ? 4 : 3;
+  // Third in both flows: comprehensive cover searches the vehicle before its plans,
+  // third party after.
+  const step = 3;
   const totalSteps = product_type === "COMPREHENSIVE" ? 5 : 4;
 
   return (

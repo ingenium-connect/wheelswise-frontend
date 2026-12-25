@@ -33,10 +33,12 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { LoginPayload } from "@/types/data";
 import { loginFormSchema } from "@/utilities/validation-schemas";
 import { useOtp } from "@/hooks/useOtp";
+import { useFormDraft } from "@/hooks/usePageDraft";
 import {
   clearLoginFlowState,
   createPendingLoginSession,
   stagePendingLogin,
+  stagePendingSignIn,
   storeLoginNationalId,
 } from "@/utilities/login-flow";
 
@@ -55,6 +57,9 @@ const Login: React.FC = () => {
       password: "",
     },
   });
+  // A reload (such as switching "Desktop site" on a phone) keeps the ID number
+  // typed; the password is never kept.
+  useFormDraft("login", form, ["national_identifier"]);
 
   function extractApiError(response: Record<string, unknown>): string {
     const raw =
@@ -95,7 +100,16 @@ const Login: React.FC = () => {
         user_type: "CUSTOMER",
       };
       const response = await loginSubmitHandler({ ...payload });
-      if (response?.id) {
+      if (response?.otp_required && response?.login_id) {
+        // The password was right; the backend has texted a code to finish
+        // signing in with, and gives the session only for it.
+        stagePendingSignIn({
+          nationalId: values.national_identifier,
+          loginId: response.login_id,
+          phoneEnding: response.phone_ending ?? "",
+        });
+        router.push("/otp-verify?from=login");
+      } else if (response?.id) {
         const isActive = response?.is_active === true;
 
         if (!isActive) {
@@ -144,11 +158,10 @@ const Login: React.FC = () => {
   return (
     <div className="bg-[#f0f6f9] flex-1 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg">
-        <Card className="border border-[#d7e8ee] shadow-sm overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+        <Card className="border border-[#d7e8ee] overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-xl text-[#1e3a5f]">
-              Welcome Back
+              <h1>Welcome Back</h1>
             </CardTitle>
             <CardDescription>
               Login to continue managing your motor insurance.

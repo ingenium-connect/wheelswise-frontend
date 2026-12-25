@@ -78,9 +78,7 @@ export function ValuersList({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2.5 mb-1">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <ClipboardCheck className="w-4 h-4 text-primary" />
-            </div>
+            <ClipboardCheck className="w-4 h-4 text-primary shrink-0" />
             <DialogTitle className="text-[#1e3a5f]">
               Request Vehicle Valuation
             </DialogTitle>
@@ -156,7 +154,7 @@ export function ValuersList({
                     onClick={() => setSelectedValuer(valuer.id)}
                     className={`w-full text-left rounded-xl border p-3.5 transition-all ${
                       isSelected
-                        ? "border-primary bg-primary/5 shadow-sm"
+                        ? "border-primary bg-primary/5"
                         : "border-[#d7e8ee] bg-white hover:border-primary/40 hover:bg-primary/[0.03]"
                     }`}
                   >

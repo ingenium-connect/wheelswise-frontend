@@ -8,8 +8,13 @@ import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { axiosClient } from "@/utilities/axios-client";
 import { ACCOUNT_RESET_ENDPOINT } from "@/utilities/endpoints";
+import {
+  forgetResetCode,
+  isResetCodeError,
+  resetCodeFor,
+} from "@/utilities/reset-code";
 import { useUserStore } from "@/stores/userStore";
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function ResetPinPage() {
   return (
@@ -34,11 +39,16 @@ function ResetPinForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const codePage = `/forgot-password/verify?national_id=${encodeURIComponent(nationalId)}`;
+
   useEffect(() => {
     if (!nationalId) {
       router.replace("/forgot-password");
+    } else if (!resetCodeFor(nationalId)) {
+      // The code is entered on the page before; without it there is no reset.
+      router.replace(codePage);
     }
-  }, [nationalId, router]);
+  }, [nationalId, codePage, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,19 +67,27 @@ function ResetPinForm() {
     try {
       await axiosClient.post(ACCOUNT_RESET_ENDPOINT, {
         national_id: nationalId,
+        otp: resetCodeFor(nationalId) ?? "",
         password,
         confirm_password: confirmPassword,
         user_type: "CUSTOMER",
       });
+      forgetResetCode();
 
       toast.success("PIN reset successfully. Please log in with your new PIN.");
-      // Always sign out — the backend invalidates the existing token on PIN reset.
+      // Always sign out - the backend invalidates the existing token on PIN reset.
       // If still logged in, hit the logout endpoint to clear the server cookie first.
       if (isLoggedIn) {
         await fetch("/api/logout").catch(() => null);
       }
       router.push("/login");
     } catch (err: unknown) {
+      if (isResetCodeError(err)) {
+        // Back to the code: it was wrong, used or expired, so ask for it again.
+        forgetResetCode();
+        router.replace(`${codePage}&code_error=1`);
+        return;
+      }
       if (isAxiosError(err)) {
         setError(
           err.response?.data?.error ??
@@ -85,9 +103,9 @@ function ResetPinForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#d7e8ee] via-white to-[#e5f0f3] px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <div className="min-h-screen flex items-center justify-center bg-[#f0f6f9] px-4">
+      <div className="w-full max-w-md bg-white rounded-xl overflow-hidden">
+        <div className="h-1.5 bg-[#1e3a5f]" />
 
         <div className="p-8">
           <div className="flex justify-center mb-6">
@@ -98,12 +116,6 @@ function ResetPinForm() {
               height={96}
               className="h-16 w-auto object-contain"
             />
-          </div>
-
-          <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <ShieldCheck className="w-6 h-6 text-primary" />
-            </div>
           </div>
 
           <h2 className="text-2xl font-bold text-center text-[#1e3a5f] mb-1">

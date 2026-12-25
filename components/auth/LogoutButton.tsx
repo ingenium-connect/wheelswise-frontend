@@ -17,7 +17,7 @@ export default function LogoutButton() {
       destroyCookie(null, key, { path: "/" }),
     );
 
-    // Wipe all persisted state — stores, session data, everything
+    // Wipe all persisted state - stores, session data, everything
     try {
       localStorage.clear();
     } catch (_) {}
@@ -25,7 +25,7 @@ export default function LogoutButton() {
       sessionStorage.clear();
     } catch (_) {}
 
-    // Navigate to logout route — clears httpOnly cookies and redirects to /login
+    // Navigate to logout route - clears httpOnly cookies and redirects to /login
     window.location.href = "/api/logout";
   };
 

@@ -24,7 +24,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { toast } from "sonner";
-import { axiosClient } from "@/utilities/axios-client";
+import { axiosAuthClient } from "@/utilities/axios-client";
 import {
   POLICY_COMPLETE_PURCHASE_ENDPOINT,
   POLICY_UPDATE_ENDPOINT,
@@ -37,23 +37,20 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { useUserStore } from "@/stores/userStore";
+import { getPolicyStatus } from "@/utilities/policy-status";
 
 type Props = {
   policy: InsurancePolicy;
-  token: string;
 };
 
-export const PolicyCard = ({ policy, token }: Props) => {
+export const PolicyCard = ({ policy }: Props) => {
   const [startDate, setStartDate] = useState(new Date(policy.start_date));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [completingPayment, setCompletingPayment] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
 
-  const daysRemaining = policy.remaining_days_to_expiry;
-  const isExpired = daysRemaining != null && daysRemaining < 0;
-  const isExpiringSoon =
-    !isExpired && daysRemaining != null && daysRemaining <= 30;
+  const { daysRemaining, isExpired, isExpiringSoon } = getPolicyStatus(policy);
 
   const isCancelled = policy.is_cancelled;
   const isPendingPayment = !policy.is_paid && !isCancelled;
@@ -139,17 +136,16 @@ export const PolicyCard = ({ policy, token }: Props) => {
           ? "bg-emerald-500"
           : "bg-amber-400";
 
-  const policyNumberDisplay = policy.policy_number ?? "—";
-  const certDisplay = policy.certno ?? "—";
+  const policyNumberDisplay = policy.policy_number ?? "-";
+  const certDisplay = policy.certno ?? "-";
   const phoneNumber = useUserStore((s) => s.profile?.msisdn);
 
   async function handleCompletePayment() {
     setCompletingPayment(true);
     try {
-      await axiosClient.post(
+      await axiosAuthClient.post(
         `${POLICY_COMPLETE_PURCHASE_ENDPOINT}/${policy.id}`,
         {},
-        { headers: { Authorization: `Bearer ${token}` } },
       );
       toast.success("Payment request initiated.");
     } catch {
@@ -168,11 +164,9 @@ export const PolicyCard = ({ policy, token }: Props) => {
     const dd = String(date.getDate()).padStart(2, "0");
     const formatted = `${yyyy}-${mm}-${dd}`;
     try {
-      await axiosClient.patch(
-        `${POLICY_UPDATE_ENDPOINT}/${policy.id}`,
-        { start_date: formatted },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      await axiosAuthClient.patch(`${POLICY_UPDATE_ENDPOINT}/${policy.id}`, {
+        start_date: formatted,
+      });
       setStartDate(date);
       toast.success("Start date updated successfully.");
     } catch {
@@ -184,7 +178,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
 
   return (
     <>
-      <Card className="border border-[#d7e8ee] shadow-md hover:shadow-xl transition-shadow duration-200 rounded-2xl overflow-hidden">
+      <Card className="border border-[#d7e8ee] duration-200 rounded-xl overflow-hidden">
         {/* Status bar */}
         <div className={`h-1.5 w-full ${statusBarColor}`} />
 
@@ -194,9 +188,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
             {/* Row 1: vehicle info + days badge */}
             <div className="flex items-start gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="p-2.5 bg-primary/10 rounded-xl shrink-0">
-                  <Shield className="w-6 h-6 text-primary" />
-                </div>
+                <Shield className="w-6 h-6 text-primary shrink-0" />
                 <div className="min-w-0">
                   <h3 className="font-semibold text-[#1e3a5f] truncate">
                     {policy.vehicle_details.make} {policy.vehicle_details.model}
@@ -212,7 +204,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
               </span>
             </div>
 
-            {/* Row 2: status badges + action buttons — all wrap freely */}
+            {/* Row 2: status badges + action buttons - all wrap freely */}
             <div className="flex flex-wrap items-center gap-2">
               {statusBadge}
               {isPendingPayment && (
@@ -262,11 +254,9 @@ export const PolicyCard = ({ policy, token }: Props) => {
               value={`KES ${policy.premium.toLocaleString()}`}
             />
 
-            {/* Start date — editable */}
+            {/* Start date - editable */}
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-                Start date
-              </p>
+              <p className="text-xs text-muted-foreground mb-0.5">Start date</p>
               <div className="flex items-center gap-1.5">
                 <p className="font-semibold text-[#1e3a5f]">
                   {startDate.toDateString()}
@@ -287,7 +277,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
-                      className="w-auto p-0 shadow-xl border-[#d7e8ee]"
+                      className="w-auto p-0 border-[#d7e8ee]"
                       align="start"
                       sideOffset={8}
                     >
@@ -320,11 +310,11 @@ export const PolicyCard = ({ policy, token }: Props) => {
                 value={
                   policy.end_date
                     ? new Date(policy.end_date).toDateString()
-                    : "—"
+                    : "-"
                 }
                 sub={
                   daysRemaining == null
-                    ? "—"
+                    ? "-"
                     : isExpired
                       ? "Expired"
                       : `${daysRemaining} days remaining`
@@ -350,9 +340,7 @@ export const PolicyCard = ({ policy, token }: Props) => {
           </DialogHeader>
           {/* TODO: create a unified and decoupled payment method component */}
           <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-            <div className="p-2.5 bg-primary/10 rounded-xl">
-              <Smartphone className="w-5 h-5 text-primary" />
-            </div>
+            <Smartphone className="w-5 h-5 text-primary shrink-0" />
             <div>
               <p className="text-sm font-semibold text-[#1e3a5f]">
                 M-Pesa STK Push
@@ -404,9 +392,7 @@ const InfoBlock = ({
   subColor?: string;
 }) => (
   <div>
-    <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-      {label}
-    </p>
+    <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
     <p className="font-semibold text-[#1e3a5f]">{value}</p>
     {sub && <p className={`text-[11px] mt-0.5 ${subColor}`}>{sub}</p>}
   </div>

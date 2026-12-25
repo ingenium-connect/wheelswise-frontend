@@ -9,15 +9,11 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { axiosClient } from "@/utilities/axios-client";
-import {
-  OTP_VERIFY_ENDPOINT,
-  RESET_PASSWORD_ENDPOINT,
-} from "@/utilities/endpoints";
-import { useUserStore } from "@/stores/userStore";
+import { RESET_PASSWORD_ENDPOINT } from "@/utilities/endpoints";
 import { OTP_RESEND_WINDOW_MS } from "@/utilities/constants";
+import { keepResetCode } from "@/utilities/reset-code";
 import { Loader2 } from "lucide-react";
 
 const shakeClass =
@@ -35,12 +31,15 @@ function ResetPinVerifyForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nationalId = searchParams.get("national_id") ?? "";
-
-  const { profile } = useUserStore();
+  // The new-PIN page sends a customer back here when the code was refused.
+  const codeRefused = searchParams.get("code_error") === "1";
 
   const [otp, setOtp] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(
+    codeRefused
+      ? "That code is wrong or has expired. Check it, or tap Resend for a new one."
+      : "",
+  );
   const [shake, setShake] = useState(false);
   const [timer, setTimer] = useState(60);
   const [allowResend, setAllowResend] = useState(false);
@@ -84,7 +83,9 @@ function ResetPinVerifyForm() {
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  // The code is checked with the new PIN, which uses it up, so it is only kept
+  // here: checking it now would use it up before the reset.
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
 
     if (otp.length < 6) {
@@ -93,46 +94,17 @@ function ResetPinVerifyForm() {
       return;
     }
 
-    setLoading(true);
     setError("");
-
-    try {
-      const payload: Record<string, string> = {
-        national_id: nationalId,
-        otp,
-        user_type: "CUSTOMER",
-      };
-
-      if (profile?.id) {
-        payload.user_id = profile.id;
-      }
-
-      await axiosClient.patch(OTP_VERIFY_ENDPOINT, payload);
-
-      toast.success("OTP verified successfully.");
-      router.push(
-        `/forgot-password/reset?national_id=${encodeURIComponent(nationalId)}`,
-      );
-    } catch (err: unknown) {
-      triggerShake();
-      if (isAxiosError(err)) {
-        setError(
-          err.response?.data?.error ??
-            err.response?.data?.message ??
-            "Invalid OTP. Please try again.",
-        );
-      } else {
-        setError("Network error. Please try again.");
-      }
-    } finally {
-      setLoading(false);
-    }
+    keepResetCode(nationalId, otp);
+    router.push(
+      `/forgot-password/reset?national_id=${encodeURIComponent(nationalId)}`,
+    );
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#d7e8ee] via-white to-[#e5f0f3] px-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
-        <div className="h-1.5 bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
+    <div className="min-h-screen flex items-center justify-center bg-[#f0f6f9] px-4">
+      <div className="w-full max-w-md bg-white rounded-xl overflow-hidden">
+        <div className="h-1.5 bg-[#1e3a5f]" />
 
         <div className="p-8 space-y-6">
           <div className="flex justify-center">
@@ -146,9 +118,6 @@ function ResetPinVerifyForm() {
           </div>
 
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/10 rounded-full mb-3">
-              <span className="text-xl">📱</span>
-            </div>
             <h2 className="text-xl font-bold text-[#1e3a5f] mb-1">
               Verify Your Identity
             </h2>
@@ -184,20 +153,8 @@ function ResetPinVerifyForm() {
               <p className="text-center text-red-600 text-sm">{error}</p>
             )}
 
-            <Button
-              type="submit"
-              className="w-full text-white"
-              disabled={loading}
-            >
-              {loading ? (
-                <div className="animate-pulse flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-white/60" />
-                  <div className="w-2 h-2 rounded-full bg-white/60" />
-                  <div className="w-2 h-2 rounded-full bg-white/60" />
-                </div>
-              ) : (
-                "Verify Code"
-              )}
+            <Button type="submit" className="w-full text-white">
+              Continue
             </Button>
           </form>
 

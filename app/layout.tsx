@@ -6,7 +6,18 @@ import { Toaster } from "sonner";
 import NextTopLoader from "nextjs-toploader";
 import Header from "@/components/layout/Header";
 import ClearClientState from "@/components/auth/ClearClientState";
+import ReferralCodeCapture from "@/components/referral/ReferralCodeCapture";
 import GlobalJsonLd from "@/components/seo/GlobalJsonLd";
+import {
+  HOME_TITLE,
+  LANGUAGE,
+  OG_LOCALE,
+  OPERATOR,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+} from "@/utilities/site";
+import { OG_IMAGE } from "@/utilities/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,67 +31,29 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+// Defaults for every page. Public pages set their own canonical link and share
+// details through pageMetadata() (utilities/seo.ts); there is deliberately no
+// canonical here, as a page without its own would inherit it and claim to be
+// the home page. The icons come from the files in app/ (favicon.ico, icon.svg,
+// icon.png, apple-icon.png).
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://motor.medgeninsurance.com",
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
-    template: "%s | Wheelswise",
-    default: "Wheelswise — Buy Motor Insurance Online in Kenya",
+    template: `%s | ${SITE_NAME}`,
+    default: HOME_TITLE,
   },
-  description:
-    "Compare and buy comprehensive motor insurance and third party (TPO) cover online in Kenya. Instant quotes from IRA-licensed underwriters. Private, commercial & PSV vehicles. Pay via M-Pesa.",
-  keywords: [
-    "motor insurance Kenya",
-    "car insurance Kenya",
-    "buy motor insurance online Kenya",
-    "comprehensive motor insurance",
-    "third party insurance Kenya",
-    "TPO insurance Kenya",
-    "vehicle insurance Kenya",
-    "motor vehicle insurance",
-    "insurance quote Kenya",
-    "private car insurance",
-    "commercial vehicle insurance Kenya",
-    "PSV insurance Kenya",
-    "insurance underwriter Kenya",
-    "IRA licensed insurance",
-    "digital insurance Kenya",
-    "motor insurance premium Kenya",
-    "cheap car insurance Kenya",
-    "online insurance policy Kenya",
-    "M-Pesa insurance payment",
-    "Med-Gen Insurance",
-    "Wheelswise insurance",
-    "insurance intermediary Kenya",
-    "cover type insurance",
-    "comprehensive vs third party",
-    "motor insurance certificate Kenya",
-  ],
-  authors: [{ name: "Med-Gen Insurance Agency" }],
-  creator: "Med-Gen Insurance Agency",
-  publisher: "Med-Gen Insurance Agency",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  publisher: OPERATOR.name,
   openGraph: {
     type: "website",
-    locale: "en_KE",
-    siteName: "Wheelswise",
-    title: "Wheelswise — Buy Motor Insurance Online in Kenya",
-    description:
-      "Compare and buy comprehensive motor insurance and third party (TPO) cover in Kenya. Instant quotes from IRA-licensed underwriters. Pay via M-Pesa.",
-    images: [
-      {
-        url: "/logo.png",
-        alt: "Wheelswise — Kenya's Digital Motor Insurance Platform",
-        type: "image/png",
-      },
-    ],
+    locale: OG_LOCALE,
+    siteName: SITE_NAME,
+    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wheelswise — Buy Motor Insurance Online in Kenya",
-    description:
-      "Compare motor insurance plans from top Kenyan underwriters. Instant quotes, M-Pesa payment, instant certificate.",
-    images: ["/logo.png"],
+    images: [OG_IMAGE.url],
   },
   robots: {
     index: true,
@@ -93,17 +66,15 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  icons: {
-    icon: [
-      { url: "/logo.svg", type: "image/svg+xml" },
-      { url: "/logo.png", type: "image/png" },
-    ],
-    apple: [{ url: "/logo.png" }],
+  // Ownership checks for Google Search Console and Bing Webmaster Tools, for
+  // when the DNS record can't be used. Read at build time.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined,
   },
   manifest: "/manifest.webmanifest",
-  alternates: {
-    canonical: "/",
-  },
   category: "finance",
 };
 
@@ -113,20 +84,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={LANGUAGE} suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         <GlobalJsonLd />
         <NextTopLoader color="#397397" />
-        <main className="flex flex-col min-h-screen">
+        <div className="flex flex-col min-h-screen">
           <Header />
           <ClearClientState />
-          <div className="flex-1 flex flex-col">{children}</div>
+          <ReferralCodeCapture />
+          <main className="flex-1 flex flex-col">{children}</main>
           <Footer />
-        </main>
-        <Toaster richColors position="top-center" />
+        </div>
+        {/* Sonner sets its own system font on the toaster; match the site. */}
+        <Toaster
+          richColors
+          position="top-center"
+          style={{ fontFamily: geistSans.style.fontFamily }}
+        />
       </body>
     </html>
   );

@@ -1,18 +1,10 @@
-import { setCookie } from "nookies";
-
 import type { KycVerificationStatus } from "@/types/data";
 
-import {
-  ACCESS_TOKEN,
-  EMAIL,
-  KYC_STATUS,
-  NAME,
-  REFRESH_TOKEN,
-  USER_ID,
-} from "./constants";
+import { startSession } from "@/app/actions/session";
 
 export const LOGIN_NATIONAL_ID_STORAGE_KEY = "__login_national_id__";
 const PENDING_LOGIN_STORAGE_KEY = "__pending_login_session__";
+const PENDING_SIGN_IN_STORAGE_KEY = "__pending_sign_in__";
 
 type LoginApiSuccessResponse = {
   id: string;
@@ -56,6 +48,59 @@ export function createPendingLoginSession(
   };
 }
 
+/**
+ * A sign-in waiting for its code. The password gets no session: the backend
+ * texts a code and names the sign-in by loginId, and the code finishes it.
+ */
+export type PendingSignIn = {
+  nationalId: string;
+  loginId: string;
+  phoneEnding: string;
+};
+
+export function stagePendingSignIn(signIn: PendingSignIn) {
+  if (typeof window === "undefined") return;
+
+  sessionStorage.setItem(PENDING_SIGN_IN_STORAGE_KEY, JSON.stringify(signIn));
+  storeLoginNationalId(signIn.nationalId);
+}
+
+export function readPendingSignIn(): PendingSignIn | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const signIn = JSON.parse(
+      sessionStorage.getItem(PENDING_SIGN_IN_STORAGE_KEY) ?? "null",
+    ) as PendingSignIn | null;
+    return signIn?.loginId ? signIn : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Starts the session the backend answered a finished sign-in with. */
+export async function startSessionFrom(
+  response: LoginApiSuccessResponse,
+  nationalId: string,
+) {
+  const session = createPendingLoginSession(response, nationalId);
+  if (!session) return false;
+
+  await startSession({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    userId: session.userId,
+    email: session.email,
+    name: session.name,
+    kycStatus: session.kycStatus,
+  });
+
+  window.dispatchEvent(new Event("auth:changed"));
+  clearLoginFlowState();
+
+  return true;
+}
+
 export function stagePendingLogin(session: PendingLoginSession) {
   if (typeof window === "undefined") return;
 
@@ -79,6 +124,7 @@ export function clearLoginFlowState() {
   if (typeof window === "undefined") return;
 
   sessionStorage.removeItem(PENDING_LOGIN_STORAGE_KEY);
+  sessionStorage.removeItem(PENDING_SIGN_IN_STORAGE_KEY);
   sessionStorage.removeItem(LOGIN_NATIONAL_ID_STORAGE_KEY);
 }
 
@@ -97,27 +143,22 @@ export function readPendingLoginSession(): PendingLoginSession | null {
   }
 }
 
-export function finalizePendingLogin() {
+/**
+ * Signs the customer in after their one-time code is verified. The server writes
+ * the cookies (see startSession), so the refresh token's cookie is httpOnly.
+ */
+export async function finalizePendingLogin() {
   const session = readPendingLoginSession();
   if (!session) return false;
 
-  const userData = {
-    [ACCESS_TOKEN]: session.accessToken,
-    [REFRESH_TOKEN]: session.refreshToken,
-    [USER_ID]: session.userId,
-    [EMAIL]: session.email,
-    [NAME]: session.name,
-    [KYC_STATUS]: session.kycStatus,
-  };
-
-  Object.entries(userData).forEach(([key, value]) =>
-    setCookie(null, key, value, {
-      maxAge: key === REFRESH_TOKEN ? 30 * 24 * 60 * 60 : 60 * 60,
-      path: "/",
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-    }),
-  );
+  await startSession({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken,
+    userId: session.userId,
+    email: session.email,
+    name: session.name,
+    kycStatus: session.kycStatus,
+  });
 
   window.dispatchEvent(new Event("auth:changed"));
   clearLoginFlowState();

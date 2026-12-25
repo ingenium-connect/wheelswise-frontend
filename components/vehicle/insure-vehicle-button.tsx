@@ -36,6 +36,11 @@ export function InsureVehicleButton({ vehicle }: { vehicle: Vehicle }) {
       year: String(vehicle.year_of_manufacture),
       bodyType: vehicle.body_type ?? "",
       vehiclePurpose: vehicle.purpose ?? "",
+      // The vehicle's own purpose category, which prices commercial cover, so one
+      // left from an earlier purchase cannot price this one.
+      vehiclePurposeCategory: vehicle.purpose_type
+        ? String(vehicle.purpose_type)
+        : "",
       engineCapacity: vehicle.engine_capacity
         ? String(vehicle.engine_capacity)
         : "",
@@ -46,7 +51,7 @@ export function InsureVehicleButton({ vehicle }: { vehicle: Vehicle }) {
   };
 
   return (
-    <div className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+    <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex-shrink-0 p-2 bg-amber-100 rounded-xl">
           <ShieldCheck className="w-5 h-5 text-amber-600" />

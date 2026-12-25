@@ -3,6 +3,7 @@
 // cSpell:ignore ODPC POCAMLA uberrimae fidei reinsurers anonymised organisational unauthorised licence
 
 import { useState } from "react";
+import { LEGAL_UPDATED } from "@/utilities/legal";
 import { cn } from "@/lib/utils";
 import { Shield, AlertTriangle, Cookie } from "lucide-react";
 
@@ -51,7 +52,7 @@ function LastUpdated({ date }: { date: string }) {
 function PrivacyPolicy() {
   return (
     <div>
-      <LastUpdated date="2026-04-21" />
+      <LastUpdated date={LEGAL_UPDATED.privacyPolicy} />
 
       <Prose>
         At Med-Gen Insurance Agency (&ldquo;Med-Gen&rdquo;, &ldquo;we&rdquo;,
@@ -188,8 +189,8 @@ function PrivacyPolicy() {
       <Prose>
         In compliance with the Proceeds of Crime and Anti-Money Laundering Act
         (POCAMLA) and applicable KYC regulations, users are required to submit
-        valid identity verification documents — including a government-issued
-        National ID or Passport and a KRA PIN Certificate — within{" "}
+        valid identity verification documents - including a government-issued
+        National ID or Passport and a KRA PIN Certificate - within{" "}
         <strong>48 hours</strong> of account registration or upon request by
         Med-Gen. Failure to comply within the stipulated timeframe may result in
         suspension of account access, cancellation of pending policy
@@ -231,7 +232,7 @@ function PrivacyPolicy() {
 function GeneralDisclaimer() {
   return (
     <div>
-      <LastUpdated date="2026-04-21" />
+      <LastUpdated date={LEGAL_UPDATED.generalDisclaimer} />
 
       <Prose>
         Med-Gen Insurance Agency, trading as Med-Gen, is a licensed insurance
@@ -326,7 +327,7 @@ function CookiesPolicy() {
 
   return (
     <div>
-      <LastUpdated date="2026-04-18" />
+      <LastUpdated date={LEGAL_UPDATED.cookiesPolicy} />
 
       <Prose>
         This Cookies Policy explains how Med-Gen (&ldquo;Company&rdquo;) uses
@@ -380,9 +381,7 @@ export default function TermsContent() {
   const [activeTab, setActiveTab] = useState<TabId>("privacy");
 
   return (
-    <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm overflow-hidden">
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
-
+    <div className="bg-white border border-[#d7e8ee] rounded-xl overflow-hidden">
       {/* Tab bar */}
       <div className="flex border-b border-[#d7e8ee] overflow-x-auto">
         {TABS.map(({ id, label, icon: Icon }) => (

@@ -18,7 +18,8 @@ export default async function Page({
   const motor_type = params?.motor_type || "PRIVATE";
   const product_type = params.product_type || "COMPREHENSIVE";
 
-  const step = product_type === "COMPREHENSIVE" ? 3 : 2;
+  // Comprehensive plans come after the vehicle search, since they are priced on it.
+  const step = product_type === "COMPREHENSIVE" ? 4 : 2;
   const totalSteps = product_type === "COMPREHENSIVE" ? 5 : 4;
 
   return (

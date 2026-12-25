@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CoverTypesResponse } from "@/types/data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Shield, ShieldCheck } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useInsuranceStore } from "@/stores/insuranceStore";
 import { useEffect } from "react";
 
@@ -18,8 +18,6 @@ const CoverMappings: Record<
     features: string[];
     description: string;
     path: string;
-    icon: React.ReactNode;
-    accent: string;
   }
 > = {
   THIRD_PARTY: {
@@ -32,8 +30,6 @@ const CoverMappings: Record<
       "Budget-friendly premiums",
     ],
     path: "/motor-type",
-    icon: <Shield className="w-7 h-7 text-primary" />,
-    accent: "from-primary/5 to-white",
   },
   COMPREHENSIVE: {
     description:
@@ -45,10 +41,12 @@ const CoverMappings: Record<
       "Covers natural disasters",
     ],
     path: "/motor-type",
-    icon: <ShieldCheck className="w-7 h-7 text-emerald-600" />,
-    accent: "from-emerald-50 to-white",
   },
 };
+
+// Cover names come from the API in capitals ("THIRD PARTY").
+const toSentenceCase = (name: string) =>
+  name.charAt(0) + name.slice(1).toLowerCase();
 
 const SelectCoverType = ({ data }: Props) => {
   const router = useRouter();
@@ -73,27 +71,17 @@ const SelectCoverType = ({ data }: Props) => {
         return (
           <Card
             key={type.id}
-            className="border border-[#d7e8ee] shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden"
+            className="border border-[#d7e8ee] overflow-hidden"
           >
-            {/* Top accent bar */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
-
             <CardContent className="p-6 flex flex-col h-full">
               {/* Header */}
-              <div
-                className={`flex items-center gap-3 bg-gradient-to-br ${mapping.accent} rounded-xl p-4 mb-5`}
-              >
-                <div className="p-2.5 bg-white rounded-xl shadow-sm shrink-0">
-                  {mapping.icon}
-                </div>
-                <div>
-                  <h3 className="font-bold text-[#1e3a5f] text-lg leading-tight">
-                    {type.name}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {mapping.description}
-                  </p>
-                </div>
+              <div className="mb-5">
+                <h3 className="font-semibold text-[#1e3a5f] text-lg leading-tight">
+                  {toSentenceCase(type.name)}
+                </h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  {mapping.description}
+                </p>
               </div>
 
               {/* Features */}
@@ -112,7 +100,7 @@ const SelectCoverType = ({ data }: Props) => {
                 className="w-full text-white"
                 onClick={() => handleSelect(type.type, mapping.path)}
               >
-                Select {type.name}
+                Select {toSentenceCase(type.name)}
               </Button>
             </CardContent>
           </Card>

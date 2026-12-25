@@ -3,7 +3,7 @@
 import { axiosClient } from "@/utilities/axios-client";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import { Loader2, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Field, FieldLabel } from "../ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -16,19 +16,31 @@ import {
 } from "../ui/select";
 import { vehicleSearchResponseType } from "@/types/data";
 import { MAX_VEHICLE_VALUE } from "@/utilities/validation-schemas";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
 export default function VehicleSearch({
   onSearchSuccess,
+  draftKey = "vehicle-search",
 }: {
   onSearchSuccess: (searchRes: vehicleSearchResponseType) => void;
+  /** Where the page drafts of what's entered are kept, so a reload keeps them. */
+  draftKey?: string;
 }) {
-  const [vehicleRegNumber, setVehicleRegNumber] = useState("");
+  const [vehicleRegNumber, setVehicleRegNumber] = usePageDraft(
+    `${draftKey}:registration`,
+    "",
+  );
   const [loadingSearch, setLoadingSearch] = useState(false);
-  const [motorType, setMotorType] = useState<string | undefined>(undefined);
-  const [vehicleValue, setVehicleValue] = useState<number | undefined>(0);
+  // Empty, or 0, while none has been entered.
+  const [motorType, setMotorType] = usePageDraft(`${draftKey}:motor-type`, "");
+  const [vehicleValue, setVehicleValue] = usePageDraft(
+    `${draftKey}:vehicle-value`,
+    0,
+  );
   const [loadingCategories, setLoadingCategories] = useState(false);
-  const [purposeCategory, setPurposeCategory] = useState<number | undefined>(
-    undefined,
+  const [purposeCategory, setPurposeCategory] = usePageDraft(
+    `${draftKey}:purpose-category`,
+    0,
   );
   const [purposeCategories, setPurposeCategories] = useState<
     { code: number; name: string }[]
@@ -78,12 +90,12 @@ export default function VehicleSearch({
       // invoke callbck function
       onSearchSuccess({
         vehicleFound: true,
-        motorType: motorType,
+        motorType: motorType || undefined,
         personalDetails: owner,
         vehicleDetails: vehicle,
         regNo: regNo,
         vehicleValue: vehicleValue,
-        purposeCategory: purposeCategory,
+        purposeCategory: purposeCategory || undefined,
       });
     } catch (_err: unknown) {
       toast.error("An error occurred please try again later");
@@ -95,20 +107,15 @@ export default function VehicleSearch({
   return (
     <form
       onSubmit={searchVehicle}
-      className="space-y-6 border-[#d7e8ee] bg-white shadow-lg p-4 rounded-md"
+      className="space-y-6 border-[#d7e8ee] bg-white p-4 rounded-md"
     >
-      <div className="flex items-center gap-4 bg-primary/5 rounded-xl p-5">
-        <div className="p-3 bg-white rounded-xl shadow-sm shrink-0">
-          <Search className="w-6 h-6 text-primary" />
-        </div>
-        <div>
-          <p className="font-semibold text-[#1e3a5f] text-base">
-            Search by Registration
-          </p>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Enter your vehicle registration number.
-          </p>
-        </div>
+      <div>
+        <p className="font-semibold text-[#1e3a5f] text-base">
+          Search by Registration
+        </p>
+        <p className="text-sm text-slate-600 mt-0.5">
+          Enter your vehicle registration number.
+        </p>
       </div>
       <div className="flex flex-col gap-4">
         <Field>
@@ -134,7 +141,7 @@ export default function VehicleSearch({
             Vehicle purpose<span className="text-red-500">*</span>
           </FieldLabel>
           <Select
-            value={purposeCategory?.toString()}
+            value={purposeCategory ? String(purposeCategory) : ""}
             onValueChange={(v) => setPurposeCategory(Number(v))}
             required
           >
@@ -168,6 +175,7 @@ export default function VehicleSearch({
             type="number"
             min={0}
             max={MAX_VEHICLE_VALUE}
+            value={vehicleValue || ""}
             onChange={(e) => setVehicleValue(Number(e.target.value))}
             placeholder="1000000"
             required

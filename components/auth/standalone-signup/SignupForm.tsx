@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { TERMS_VERSION } from "@/utilities/legal";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -13,10 +14,6 @@ import {
   Mail,
   Pin,
   Lock,
-  LucideFileSignature,
-  LucideSettings,
-  LucideCog,
-  LucideCar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +32,15 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import VehicleSearch from "@/components/vehicle/vehicleSearch";
+import {
+  clearPageDrafts,
+  useFormDraft,
+  usePageDraft,
+} from "@/hooks/usePageDraft";
+
+// Page drafts, so that a reload (such as switching "Desktop site" on a phone)
+// keeps the vehicle found and what was typed. The passwords are never kept.
+const DRAFTS = "account-signup:";
 
 // Password strength checker
 const getPasswordStrength = (
@@ -90,16 +96,21 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [signupError, setSignupError] = useState("");
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = usePageDraft(
+    `${DRAFTS}agreed-to-terms`,
+    false,
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [_password, setPassword] = useState("");
-  const [searchDetails, setSearchDetails] = useState<vehicleSearchResponseType>(
-    {
+  const [searchDetails, setSearchDetails] =
+    usePageDraft<vehicleSearchResponseType>(`${DRAFTS}vehicle`, {
       vehicleFound: false,
-    },
+    });
+  const [showVehiclePreview, setShowVehiclePreview] = usePageDraft(
+    `${DRAFTS}show-vehicle-preview`,
+    false,
   );
-  const [showVehiclePreview, setShowVehiclePreview] = useState(false);
 
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
@@ -110,6 +121,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
       confirmPassword: "",
     },
   });
+  useFormDraft(`${DRAFTS}contact`, form, ["msisdn", "email"]);
 
   const {
     register,
@@ -213,6 +225,8 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
           ...(LASTNAME && { last_name: LASTNAME }),
           kra_pin: PIN,
         },
+        terms_accepted: agreedToTerms,
+        terms_version: TERMS_VERSION,
       };
 
       // Build the vehicle payload from the NTSA search result so the vehicle
@@ -257,6 +271,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
           sessionStorage.setItem("__standalone_signup__", "true");
         }
 
+        clearPageDrafts(DRAFTS);
         toast.success("Account created successfully!");
         router.push(
           `/otp-verify?product_type=COMPREHENSIVE&motor_type=PRIVATE&from=signup`,
@@ -276,6 +291,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
     <>
       {!searchDetails.vehicleFound ? (
         <VehicleSearch
+          draftKey={`${DRAFTS}vehicle-search`}
           onSearchSuccess={(res) => {
             setSearchDetails(res);
             setShowVehiclePreview(true);
@@ -284,7 +300,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
       ) : (
         <>
           {showVehiclePreview ? (
-            <Card className="border p-4 shadow-lg overflow-hidden">
+            <Card className="border p-4 overflow-hidden">
               <div className="text-center mb-8">
                 <div className="flex flex-col items-center">
                   <p className="font-bold text-3xl text-[#1e3a5f] tracking-wider">
@@ -299,43 +315,31 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                  <LucideCar className="w-5 h-5 text-primary mb-2" />
-                  <p className="text-xs font-medium text-[#1e3a5f]">
+                <div className="p-3 rounded-lg border border-[#d7e8ee]">
+                  <p className="text-xs text-slate-500">Body</p>
+                  <p className="text-sm font-medium text-[#1e3a5f]">
                     {searchDetails.vehicleDetails?.bodyType}
                   </p>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    Body
-                  </p>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                  <LucideCog className="w-5 h-5 text-primary mb-2" />
-                  <p className="text-xs font-medium text-[#1e3a5f]">
+                <div className="p-3 rounded-lg border border-[#d7e8ee]">
+                  <p className="text-xs text-slate-500">Engine</p>
+                  <p className="text-sm font-medium text-[#1e3a5f]">
                     {searchDetails.vehicleDetails?.engineCapacity} CC
                   </p>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    Engine
-                  </p>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                  <LucideFileSignature className="w-5 h-5 text-primary mb-2" />
-                  <p className="text-xs font-medium text-[#1e3a5f] truncate max-w-[80px]">
+                <div className="min-w-0 p-3 rounded-lg border border-[#d7e8ee]">
+                  <p className="text-xs text-slate-500">Chassis</p>
+                  <p className="text-sm font-medium text-[#1e3a5f] truncate">
                     {searchDetails.vehicleDetails?.ChassisNo}
                   </p>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    Chassis
-                  </p>
                 </div>
 
-                <div className="flex flex-col items-center justify-center p-3 bg-primary/5 rounded-lg">
-                  <LucideSettings className="w-5 h-5 text-primary mb-2" />
-                  <p className="text-xs font-medium text-[#1e3a5f] truncate max-w-[80px]">
+                <div className="min-w-0 p-3 rounded-lg border border-[#d7e8ee]">
+                  <p className="text-xs text-slate-500">Engine #</p>
+                  <p className="text-sm font-medium text-[#1e3a5f] truncate">
                     {searchDetails.vehicleDetails?.engineNumber}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    Engine #
                   </p>
                 </div>
               </div>
@@ -344,12 +348,11 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
           ) : (
             // TODO: add preview for personal details section
             <Card
-              className="border border-[#d7e8ee] shadow-lg overflow-hidden"
+              className="border border-[#d7e8ee] overflow-hidden"
               {...props}
             >
               {/* add section to show the  */}
 
-              <div className="h-1.5 w-full bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74]" />
               <CardContent className="p-8">
                 <form
                   onSubmit={handleSubmit(handleSignup)}
@@ -363,7 +366,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
                   )}
 
                   <div>
-                    <h3 className="text-sm font-medium text-[#1e3a5f] uppercase tracking-wider mb-4">
+                    <h3 className="text-sm font-semibold text-[#1e3a5f] mb-4">
                       Registered owner
                     </h3>
                     <div className="flex gap-4 bg-primary/20 p-4 rounded-md">
@@ -395,7 +398,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
 
                   {/* Contact Information */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-medium text-[#1e3a5f] uppercase tracking-wider">
+                    <h3 className="text-sm font-semibold text-[#1e3a5f]">
                       Contact Details
                     </h3>
                     <div className="grid grid-cols-2 gap-4">
@@ -448,7 +451,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
 
                   {/* Password Section */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-medium text-[#1e3a5f] uppercase tracking-wider">
+                    <h3 className="text-sm font-semibold text-[#1e3a5f]">
                       Security
                     </h3>
                     <Field>
@@ -568,22 +571,15 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
                         />
                       </div>
                       <div className="leading-tight">
-                        I have read and agreed to the{" "}
+                        I have read and agree to the{" "}
                         <Link
                           href="/terms"
                           className="text-primary font-medium hover:underline"
                           target="_blank"
                         >
-                          Terms of Service
-                        </Link>{" "}
-                        and{" "}
-                        <Link
-                          href="/privacy"
-                          className="text-primary font-medium hover:underline"
-                          target="_blank"
-                        >
-                          Privacy Policy
+                          Terms and Conditions
                         </Link>
+                        , including the Privacy Policy.
                       </div>
                     </label>
                   </div>
@@ -592,7 +588,7 @@ const StandaloneSignupForm: React.FC<Props> = ({ ...props }) => {
                   <Button
                     type="submit"
                     disabled={isLoading || !agreedToTerms}
-                    className="w-full text-white bg-gradient-to-r from-[#1e3a5f] to-[#397397] hover:from-[#162d47] hover:to-[#2e5e74] shadow-md hover:shadow-lg transition-all duration-200"
+                    className="w-full text-white bg-[#1e3a5f] hover:bg-[#162d47] transition-all duration-200"
                   >
                     {isLoading && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

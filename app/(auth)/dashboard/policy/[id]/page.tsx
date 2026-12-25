@@ -42,6 +42,7 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { getPolicyStatus } from "@/utilities/policy-status";
 
 export const dynamic = "force-dynamic";
 
@@ -51,9 +52,9 @@ export const metadata: Metadata = {
 };
 
 function fmt(dateStr?: string | null) {
-  if (!dateStr) return "—";
+  if (!dateStr) return "-";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "—";
+  if (isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-KE", {
     day: "numeric",
     month: "short",
@@ -62,11 +63,11 @@ function fmt(dateStr?: string | null) {
 }
 
 function fmtCurrency(amount?: number | null) {
-  if (amount == null || isNaN(amount)) return "—";
+  if (amount == null || isNaN(amount)) return "-";
   return `KES ${amount.toLocaleString("en-KE")}`;
 }
 
-function or(value: string | undefined | null, fallback = "—") {
+function or(value: string | undefined | null, fallback = "-") {
   return value?.trim() || fallback;
 }
 
@@ -103,7 +104,7 @@ export default async function PolicyDetailPage({
         additionalBenefits = await res.json();
       }
     } catch {
-      // silently skip — benefits are supplemental
+      // silently skip - benefits are supplemental
     }
   }
 
@@ -114,7 +115,7 @@ export default async function PolicyDetailPage({
         `${BENEFIT_EXTRAS_ENDPOINT}?underwriter_product_id=${policy.product_id}&exclude=additional_benefits`,
       );
     } catch {
-      // silently skip — extras are supplemental
+      // silently skip - extras are supplemental
     }
   }
 
@@ -128,7 +129,7 @@ export default async function PolicyDetailPage({
         `${COVERAGE_DETAILS_ENDPOINT}?underwriter_product_id=${policy.product_id}`,
       );
     } catch {
-      // silently skip — coverage details are supplemental
+      // silently skip - coverage details are supplemental
     }
   }
 
@@ -136,13 +137,7 @@ export default async function PolicyDetailPage({
   const isPendingPayment = !policy.is_paid && !isCancelled;
 
   const isActive = policy.is_paid && policy.is_active;
-  const isExpired =
-    policy.remaining_days_to_expiry != null &&
-    policy.remaining_days_to_expiry < 0;
-  const isExpiringSoon =
-    !isExpired &&
-    policy.remaining_days_to_expiry != null &&
-    policy.remaining_days_to_expiry <= 30;
+  const { daysRemaining, isExpired, isExpiringSoon } = getPolicyStatus(policy);
 
   const statusConfig = isCancelled
     ? {
@@ -216,10 +211,10 @@ export default async function PolicyDetailPage({
 
       {/* Hero header */}
       <div className="px-4 md:px-8 pt-4 pb-6 max-w-4xl mx-auto">
-        <div className="bg-gradient-to-r from-[#1e3a5f] via-[#397397] to-[#2e5e74] rounded-2xl px-6 md:px-10 py-8 shadow-lg">
+        <div className="bg-[#1e3a5f] rounded-xl px-6 md:px-10 py-8">
           <div className="flex flex-col gap-4">
             <div className="min-w-0">
-              <p className="text-white/60 text-xs uppercase tracking-widest mb-1">
+              <p className="text-white/70 text-xs mb-1 lowercase first-letter:uppercase">
                 {policy.policy_type.replace("_", " ")} Insurance
               </p>
               <h1 className="text-xl md:text-2xl font-bold text-white">
@@ -259,7 +254,7 @@ export default async function PolicyDetailPage({
                 </span>
               )}
               {isPendingPayment && (
-                <CompletePaymentButton policyId={policy.id} token={token} />
+                <CompletePaymentButton policyId={policy.id} />
               )}
               {!isCancelled && policy.certificate_issued && (
                 <CancelCertificateButton policyId={policy.id} />
@@ -278,8 +273,8 @@ export default async function PolicyDetailPage({
         {/* Policy Numbers */}
         <Section icon={FileText} title="Policy Information">
           <Grid>
-            <Detail label="Policy Number" value={policy.policy_number ?? "—"} />
-            <Detail label="Certificate Number" value={policy.certno ?? "—"} />
+            <Detail label="Policy Number" value={policy.policy_number ?? "-"} />
+            <Detail label="Certificate Number" value={policy.certno ?? "-"} />
             <Detail
               label="Coverage Type"
               value={policy.policy_type.replace("_", " ")}
@@ -310,14 +305,14 @@ export default async function PolicyDetailPage({
               <Detail
                 label={isExpired ? "Status" : "Days Remaining"}
                 value={
-                  policy.remaining_days_to_expiry == null
-                    ? "—"
+                  daysRemaining == null
+                    ? "-"
                     : isExpired
                       ? "Expired"
-                      : `${policy.remaining_days_to_expiry} days`
+                      : `${daysRemaining} days`
                 }
                 valueClass={
-                  policy.remaining_days_to_expiry == null
+                  daysRemaining == null
                     ? ""
                     : isExpired
                       ? "text-red-600"
@@ -381,7 +376,7 @@ export default async function PolicyDetailPage({
               value={
                 policy.vehicle_details.year_of_manufacture
                   ? String(policy.vehicle_details.year_of_manufacture)
-                  : "—"
+                  : "-"
               }
             />
             <Detail
@@ -507,7 +502,7 @@ export default async function PolicyDetailPage({
                     <p className="text-sm font-semibold text-[#1e3a5f]">
                       {benefit.base_amount != null
                         ? `${benefit.currency ?? "KES"} ${benefit.base_amount.toLocaleString("en-KE")}`
-                        : "—"}
+                        : "-"}
                     </p>
                     {benefit.duration_days != null && (
                       <p className="text-[11px] text-muted-foreground">
@@ -537,11 +532,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#d7e8ee] shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl border border-[#d7e8ee] overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-[#d7e8ee]">
-        <div className="p-1.5 bg-primary/10 rounded-lg">
-          <Icon className="w-4 h-4 text-primary" />
-        </div>
+        <Icon className="w-4 h-4 text-primary shrink-0" />
         <h2 className="font-semibold text-[#1e3a5f] text-sm">{title}</h2>
       </div>
       <div className="px-5 py-5">{children}</div>
@@ -570,13 +563,11 @@ function Detail({
 }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-0.5">
-        {label}
-      </p>
+      <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
       <p
         className={`text-sm font-semibold break-words ${valueClass} ${mono ? "font-mono text-xs" : ""}`}
       >
-        {value?.trim() || "—"}
+        {value?.trim() || "-"}
       </p>
     </div>
   );

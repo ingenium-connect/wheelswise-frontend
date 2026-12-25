@@ -54,6 +54,9 @@ export type AdditionalBenefit = {
   currency: string;
   underwriter_product_id: string;
   percentage: number;
+  // Add-ons that share a group are alternatives, such as loss of use for 10, 20
+  // or 30 days: at most one of a group can be taken.
+  group?: string;
 };
 
 export type ProductBenefits = {
@@ -118,6 +121,9 @@ export type MotorSubTypeItem = {
     subtype: string;
     product_type: string;
     yom_range: number;
+    // "underwriter" when the underwriter prices the product through its own
+    // rates, such as Sanlam's; "local", or absent, when we price it.
+    rating_source?: "local" | "underwriter";
     premium_amount: {
       one_time_payment: number;
     };
@@ -182,6 +188,10 @@ export interface FinalUserPayload {
   source_vehicle_reg_number: string;
   user: UserPayload;
   secondary_user?: UserPayload;
+  /** Whether the customer accepted the terms, which a customer account needs. */
+  terms_accepted: boolean;
+  /** The terms they were shown: TERMS_VERSION. */
+  terms_version: string;
 }
 
 export interface PaymentMethods {
@@ -189,6 +199,8 @@ export interface PaymentMethods {
   name: string;
   description: string;
   underwriter_id: string;
+  // How many installments an installment method splits the premium into.
+  duration?: number;
 }
 
 export interface ProductPremiumAmount {
@@ -324,11 +336,13 @@ export type AdditionalBenefit = {
   id: string;
   name: string;
   included: boolean;
+  inclusive?: boolean;
   duration_days: number;
   base_amount: number;
   currency: string;
   underwriter_product_id: string;
   percentage: number;
+  group?: string;
 };
 
 export type BenefitLimit = {
@@ -512,5 +526,102 @@ export type vehicleSearchResponseType = {
   };
   regNo?: string;
   vehicleValue?: number | undefined;
-  purposeCategory?: number
+  purposeCategory?: number;
+};
+
+/**
+ * What the backend says about extending a policy's cover after its valuation.
+ *
+ * `can_pay` gates the button. When it is false, `reason` is written for the customer
+ * to read - the panel still renders, it just explains itself instead of offering to
+ * take money.
+ */
+export type CoverExtensionQuote = {
+  policy_id?: string;
+  vehicle_registration_number?: string;
+  can_pay: boolean;
+  reason?: string;
+  /** The outstanding balance, and what the STK prompt will charge. */
+  amount_due: number;
+  /** The re-rated premium the valuation produced, and what has been paid against it. */
+  annual_premium: number;
+  amount_paid: number;
+  /** The period paying in full would buy. */
+  cover_from?: string;
+  cover_to?: string;
+};
+
+/** The record created when a customer starts paying that balance. */
+export type CoverExtension = {
+  id: string;
+  policy_id: string;
+  policy_reference?: string;
+  payment_reference: string;
+  vehicle_registration_number?: string;
+  amount: number;
+  status: "PENDING" | "PAID" | "COMPLETED" | "FAILED";
+  failure_reason?: string;
+  date_created?: string;
+  updated_at?: string;
+};
+
+/**
+ * One service of a vehicle, as its owner or a garage recorded it. A record is never
+ * edited: a wrong one the owner recorded is voided, which takes it out of the history
+ * for good. One a garage recorded is never voided.
+ */
+export type ServiceRecord = {
+  id: string;
+  vehicle_id: string;
+  /** The day of the service: its midnight in Nairobi, as an ISO date-time. */
+  service_date: string;
+  odometer_km: number;
+  parts_replaced: string[];
+  garage?: string;
+  /**
+   * The garage recorded this service, and the owner verified it with the code texted
+   * to them. `garage` is then the garage's name. Left out for the owner's own records.
+   */
+  recorded_by_garage?: boolean;
+  notes?: string;
+  /** When the garage said the next service is due, where the owner recorded it. */
+  next_service_date?: string;
+  next_service_km?: number;
+  /** The photo of the garage's service tag, on records saved since it was asked for. */
+  service_tag_url?: string;
+  date_created: string;
+};
+
+/**
+ * When a vehicle's next service is due: on a day or at a reading, whichever comes
+ * first. Each is the garage's, or the usual interval after the last service, which
+ * the estimated flags mark.
+ */
+export type NextService = {
+  /** The day, its midnight in Nairobi, as an ISO date-time. */
+  due_on: string;
+  due_at_km: number;
+  date_estimated: boolean;
+  km_estimated: boolean;
+};
+
+/** A vehicle's service records, the most recent service first. */
+export type ServiceHistory = {
+  service_records: ServiceRecord[];
+  /** Left out for a vehicle with no records. */
+  next_service?: NextService;
+};
+
+export type CreateServiceRecordPayload = {
+  /** YYYY-MM-DD */
+  service_date: string;
+  odometer_km: number;
+  parts_replaced: string[];
+  garage?: string;
+  notes?: string;
+  /** YYYY-MM-DD, from the garage's sticker. */
+  next_service_date?: string;
+  next_service_km?: number;
+  /** A photo of the garage's service tag, uploaded first. Required. */
+  service_tag_url: string;
 };

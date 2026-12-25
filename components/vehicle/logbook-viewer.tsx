@@ -157,7 +157,7 @@ export function LogbookUploadPlaceholder({
       );
 
       const mediaURL = uploadRes.data?.[0]?.mediaURL;
-      if (!mediaURL) throw new Error("Upload failed — no URL returned");
+      if (!mediaURL) throw new Error("Upload failed - no URL returned");
 
       // Step 2: Update vehicle with logbook URL
       await axiosAuthClient.patch(`${VEHICLE_DETAIL_ENDPOINT}/${vehicleId}`, {

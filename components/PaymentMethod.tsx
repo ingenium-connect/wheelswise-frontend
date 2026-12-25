@@ -9,11 +9,12 @@ import {
   Smartphone,
   Loader2,
   AlertCircle,
+  Info,
 } from "lucide-react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { axiosClient } from "@/utilities/axios-client";
+import { axiosAuthClient } from "@/utilities/axios-client";
 import {
   POLICY_PAYMENT_ENDPOINT,
   POLICY_PAYMENT_VERIFY_ENDPOINT,
@@ -24,9 +25,15 @@ import { usePersonalDetailsStore } from "@/stores/personalDetailsStore";
 import { useUserStore } from "@/stores/userStore";
 import { isAxiosError } from "axios";
 import Image from "next/image";
+import { apiErrorMessage } from "@/utilities/api-error";
+import { usePageDraft } from "@/hooks/usePageDraft";
 
-type Props = {
-  token?: string | undefined;
+type PaymentRequest = {
+  payment_reference: string;
+  premium: number;
+  installment_premium?: number;
+  payment_method?: { name?: string; duration?: number };
+  user: { msisdn: string };
 };
 
 const methods = [
@@ -46,7 +53,10 @@ const methods = [
   },
 ];
 
-const PaymentMethod = ({ token }: Props) => {
+// The payment calls go through axiosAuthClient, which sends the current access
+// token and refreshes it on a 401, so a customer who takes their time confirming
+// on their phone isn't logged out mid-payment.
+const PaymentMethod = () => {
   const [selectedMethod, setSelectedMethod] = useState("mpesa");
   const isCoOwned = useInsuranceStore((state) => state.isCoOwned);
   const personalPhone = usePersonalDetailsStore((s) =>
@@ -70,14 +80,23 @@ const PaymentMethod = ({ token }: Props) => {
     (s) => s.selectedAdditionalBenefitIds,
   );
   const referralCode = useInsuranceStore((s) => s.referralCode);
+  const setReferralCode = useInsuranceStore((s) => s.setReferralCode);
   const router = useRouter();
   const [error, setError] = useState("");
+  // The last payment was refused because the car is insured over the start date.
+  const [insuredElsewhere, setInsuredElsewhere] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [confirmationData, setConfirmationData] = useState<{
-    payment_reference: string;
-    premium: number;
-    user: { msisdn: string };
-  } | null>(null);
+  // The M-Pesa request sent, kept as a page draft so that after a reload (such as
+  // switching "Desktop site" on a phone) the customer can still confirm the
+  // payment they approved, rather than be asked to pay again. It counts only for
+  // the plan and vehicle it was sent for.
+  const requestFor = `${motorSubType?.underwriter_product?.id ?? ""}:${vehicleNumber ?? ""}`;
+  const [sentRequest, setSentRequest, clearSentRequest] = usePageDraft<{
+    for: string;
+    request: PaymentRequest;
+  } | null>("payment-method:mpesa-request", null);
+  const confirmationData =
+    sentRequest?.for === requestFor ? sentRequest.request : null;
 
   const amount = useMemo(() => {
     return (
@@ -86,6 +105,23 @@ const PaymentMethod = ({ token }: Props) => {
       0
     );
   }, [motorSubType]);
+
+  // The premium the policy was set up at, which for a product its underwriter
+  // prices can differ from the one shown.
+  const policyPremium = confirmationData?.premium;
+  const premiumChanged =
+    typeof policyPremium === "number" &&
+    policyPremium > 0 &&
+    Math.abs(policyPremium - amount) >= 1;
+
+  // What the M-Pesa request was for: the first installment on a policy paid in
+  // installments, the whole premium otherwise. Confirming a payment looks it
+  // up by this amount, so it has to be the one charged.
+  const firstInstallment =
+    confirmationData?.payment_method?.name === "INSTALLMENT"
+      ? (confirmationData.installment_premium ?? 0)
+      : 0;
+  const chargedAmount = firstInstallment > 0 ? firstInstallment : policyPremium;
 
   const handleCardDetailsChange = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -97,6 +133,7 @@ const PaymentMethod = ({ token }: Props) => {
   const handlePay = async () => {
     if (selectedMethod !== "mpesa") return;
     setError("");
+    setInsuredElsewhere(false);
     setIsLoading(true);
     try {
       const paymentMethodId = localStorage.getItem("payment_method_id");
@@ -120,14 +157,18 @@ const PaymentMethod = ({ token }: Props) => {
       } else {
         payload.tpo_price_list_id = motorSubType?.tpo_price_list?.id;
       }
-      const res = await axiosClient.post(POLICY_PAYMENT_ENDPOINT, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setConfirmationData(res.data);
+      const res = await axiosAuthClient.post(POLICY_PAYMENT_ENDPOINT, payload);
+      setSentRequest({ for: requestFor, request: res.data });
       toast.success("STK push sent. Check your phone to confirm payment.");
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message ?? "Failed to initiate payment.");
+        // The car was insured over the start date picked since the summary
+        // checked it. The summary offers the day it is free, or a reminder.
+        setInsuredElsewhere(
+          err.response?.status === 409 &&
+            err.response.data?.code === "INSURED_ELSEWHERE",
+        );
+        setError(apiErrorMessage(err, "Failed to initiate payment."));
       } else {
         setError("An unexpected error occurred.");
       }
@@ -141,20 +182,17 @@ const PaymentMethod = ({ token }: Props) => {
     setError("");
     setIsLoading(true);
     try {
-      await axiosClient.post(
-        POLICY_PAYMENT_VERIFY_ENDPOINT,
-        {
-          msisdn: confirmationData.user.msisdn,
-          payment_reference: confirmationData.payment_reference,
-          amount: confirmationData.premium,
-        },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+      await axiosAuthClient.post(POLICY_PAYMENT_VERIFY_ENDPOINT, {
+        msisdn: confirmationData.user.msisdn,
+        payment_reference: confirmationData.payment_reference,
+        amount: chargedAmount,
+      });
+      clearSentRequest();
       toast.success("Payment confirmed!");
       router.push("/dashboard");
     } catch (err) {
       if (isAxiosError(err)) {
-        setError(err.response?.data?.message ?? "Payment verification failed.");
+        setError(apiErrorMessage(err, "Payment verification failed."));
       } else {
         setError("An unexpected error occurred.");
       }
@@ -168,18 +206,68 @@ const PaymentMethod = ({ token }: Props) => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="bg-white border border-[#d7e8ee] rounded-2xl shadow-sm p-6 md:p-8 space-y-6">
+      <div className="bg-white border border-[#d7e8ee] rounded-xl p-6 md:p-8 space-y-6">
         {/* Method selector */}
         {error && (
           <Alert variant="destructive" className="border-red-200 bg-red-50">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="text-red-700">
               {error}
+              {/* The backend refuses a referral code that is unknown or no
+                  longer active, before anything is charged. Let the customer
+                  drop it and pay without one rather than go back a step. */}
+              {referralCode && /referral code/i.test(error) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 block"
+                  onClick={() => {
+                    setReferralCode(null);
+                    setError("");
+                  }}
+                >
+                  Remove the referral code
+                </Button>
+              )}
+              {insuredElsewhere && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 block"
+                  onClick={() => router.push("/dashboard/payment-summary")}
+                >
+                  Pick another start date
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         )}
+        {firstInstallment > 0 ? (
+          <Alert className="border-blue-200 bg-blue-50">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-blue-800">
+              The M-Pesa request is for your first installment, KES{" "}
+              {firstInstallment.toLocaleString()}. The rest of the KES{" "}
+              {(policyPremium ?? amount).toLocaleString()} premium is paid in
+              later installments.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          premiumChanged && (
+            <Alert className="border-blue-200 bg-blue-50">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-800">
+                Your premium was confirmed at KES{" "}
+                {policyPremium.toLocaleString()} when the policy was set up, so
+                the M-Pesa request is for that amount.
+              </AlertDescription>
+            </Alert>
+          )
+        )}
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+          <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
             Choose Payment Method
           </p>
           <div className="grid grid-cols-2 gap-4" role="radiogroup">
@@ -231,15 +319,13 @@ const PaymentMethod = ({ token }: Props) => {
         {selectedMethod === "mpesa" && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 M-Pesa Details
               </p>
-              <Card className="border border-[#d7e8ee] shadow-sm">
+              <Card className="border border-[#d7e8ee]">
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-                    <div className="p-2.5 bg-primary/10 rounded-xl">
-                      <Smartphone className="w-5 h-5 text-primary" />
-                    </div>
+                    <Smartphone className="w-5 h-5 text-primary shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-[#1e3a5f]">
                         M-Pesa STK Push
@@ -293,10 +379,10 @@ const PaymentMethod = ({ token }: Props) => {
         {selectedMethod === "card" && (
           <div className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3 font-medium">
+              <p className="text-sm font-semibold text-[#1e3a5f] mb-3">
                 Card Details
               </p>
-              <Card className="border border-amber-200 shadow-sm bg-amber-50">
+              <Card className="border border-amber-200 bg-amber-50">
                 <CardContent className="p-4">
                   <p className="text-sm text-amber-700 font-medium">
                     Card payments are coming soon. Please use M-Pesa for now.
@@ -306,12 +392,10 @@ const PaymentMethod = ({ token }: Props) => {
             </div>
 
             <div className="opacity-50 pointer-events-none space-y-4">
-              <Card className="border border-[#d7e8ee] shadow-sm">
+              <Card className="border border-[#d7e8ee]">
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-center gap-3 pb-3 border-b border-[#d7e8ee]">
-                    <div className="p-2.5 bg-primary/10 rounded-xl">
-                      <CreditCard className="w-5 h-5 text-primary" />
-                    </div>
+                    <CreditCard className="w-5 h-5 text-primary shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-[#1e3a5f]">
                         Debit / Credit Card
